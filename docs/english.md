@@ -12,6 +12,10 @@ If you see **USB nicht verfügbar** on startup, choose **Weiter im Editor** to k
 
 [![The Luma editor with a five-item 40C3 playlist](editor.png)](https://ghosthanger.github.io/LUMA/#40c3)
 
+**Try [the Unicode cat](https://ghosthanger.github.io/LUMA/#katze).** Paste `ᓚᘏᗢ` into **Anzeigetext** or click the smiley and choose **Unicode-Katze**. Luma includes pixel patterns for all three characters, so the cat looks the same on every device.
+
+You can type or paste other Unicode characters too. For characters outside the built-in set, your browser turns local fonts into pixels. Check the preview on the device you'll use to write the badge. Fonts vary, complex scripts and emoji can lose detail, and missing characters may appear as `?`. To preserve a short **Standbild** on another device, make sure it fits, then duplicate it via **… → Duplizieren** and choose **Pixel-Editor → Umwandeln** on the copy. This keeps the original text editable.
+
 **Try a short film.** Open **Fertige Playlists**, choose **40C3** and select **Blinkenlights im Taschenformat**. **Als Film ansehen** plays all four scenes. **Als Entwurf laden** replaces the current draft. Use the undo arrow to go back.
 
 **Create a project with an AI chat.** Set your display size in **Einstellungen**, then click the project name and choose **Mit KI gestalten … → Anleitung laden (.txt)**. Attach the German instructions to your chat and describe your design in your preferred language. The download includes the selected size. Your draft stays in the browser. Save a copy before opening the generated `.luma.json` via **Öffnen …**. Preview the result with **Abspielen**.

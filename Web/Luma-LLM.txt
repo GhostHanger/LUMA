@@ -57,9 +57,13 @@ Projektregeln
 Text und Effekte
 
 • Halte Schriftzüge editierbar. Setze frames auf [] und text auf eine sichtbare
-  Zeile mit höchstens 256 Zeichen. Nutze lateinische Buchstaben, Umlaute, ß,
-  Ziffern und unterstützte Symbole wie ♥ ♡ ★ ☆ ☺ ⚡ ♪ ♫ ✓ ✦ → ← ↑ ↓ ◆ ☀ ● ∞
-  ☾ ✈ ☕. Unbekannte Emojis können als Fragezeichen erscheinen.
+  Zeile mit höchstens 256 Zeichen. Luma enthält Pixelzeichen für lateinische
+  Buchstaben, Umlaute, ß, Ziffern, die Unicode-Katze ᓚᘏᗢ und Symbole wie
+  ♥ ♡ ★ ☆ ☺ ⚡ ♪ ♫ ✓ ✦ → ← ↑ ↓ ◆ ☀ ● ∞ ☾ ✈ ☕.
+• Übernimm gewünschte Unicode-Zeichen direkt in text. Für weitere Zeichen
+  nutzt der Browser lokale Schriften. Die Darstellung kann je nach Gerät
+  variieren. Komplexe Schriften und Emojis können Details verlieren, fehlende
+  Zeichen als ? erscheinen. Empfehle einen Blick auf die Vorschau.
 • font ist classic (klassisch), tiny (kompakt), tall (hoch) oder slant (kursiv).
   spacing ist eine ganze Zahl von 1 bis 4, bold ist true oder false.
 • Wähle pro Motiv einen effect. Schreibe die Kennung exakt wie unten.

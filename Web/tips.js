@@ -25,7 +25,7 @@
 
   function describe(el){
     const [key,arg]=(el.dataset.a||'').split(':')
-    if(key==='symbol')return [symbols[Array.from(el.parentElement.children).indexOf(el)]||arg]
+    if(key==='symbol'&&el.closest('.symbols'))return [symbols[Array.from(el.parentElement.children).indexOf(el)]||arg]
     const label=el.getAttribute('aria-label')
     const name=label||el.textContent.trim()
     if(!name)return

@@ -1,5 +1,11 @@
 # Luma Web
 
+## 1.1.0
+
+- Unicode · Kopiere Zeichen aus dem Chat direkt ins Textfeld. Für Zeichen außerhalb der Luma-Schrift nutzt der Browser die Schriften auf deinem Gerät. Das geht auch offline.
+- Unicode-Katze · Im Smiley-Menü wartet ᓚᘏᗢ auf dich. Alle drei Zeichen haben eigene Pixelmuster, damit die Katze auf jedem Gerät gleich aussieht.
+- Vorschau · Fehlen Zeichen, siehst du vor dem Übertragen, in welchem Motiv sie durch „?“ ersetzt werden.
+
 ## 1.0.0
 
 - Mit KI gestalten · Im Projektmenü findest du eine Anleitung für deinen KI-Chat. Sie enthält die Größe deines Schilds. Den fertigen Entwurf kannst du als .luma.json öffnen.

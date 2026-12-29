@@ -18,7 +18,7 @@
   const modes = {left:0,right:1,up:2,down:3,still:4,frames:5,snow:6,curtain:7,laser:8}
   const colors = {Grün:"#47fa77",Rot:"#ff4746",Blau:"#45a0ff",Weiß:"#f0f7ff",Orange:"#ff9329",Gelb:"#ffdf31",Pink:"#ff5eb9",Türkis:"#3af5e3",Violett:"#b388ff"}
   const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))
-  const pad=(s,n)=>String(s).slice(0,n)
+  const pad=(s,n)=>LumaUnicode.truncate(String(s),n)
   const num=(n,lo,hi,def)=>Number.isInteger(n)&&n>=lo&&n<=hi?n:def
   const contains=(o,k)=>typeof k==='string' && Object.hasOwn(o,k)
   function item(opts={}) {

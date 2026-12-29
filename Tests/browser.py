@@ -145,6 +145,15 @@ class BrowserApp(unittest.TestCase):
         else:
             expect(self.el("#status")).to_have_attribute("data-state", "permission")
             expect(self.el("#modal")).not_to_be_visible()
+        # The cat has its own bitmaps. These other letters require the local font renderer.
+        self.el("#text").fill("ᓚᘏᗢ")
+        self.assertEqual(p.evaluate("[selected().mode,selected().missing,selected().empty]"), [4, False, False])
+        self.el("#text").fill("ΩЖç")
+        expect(self.el("#hint")).to_be_hidden()
+        self.assertTrue(p.evaluate("""() => {
+            const draw = text => ledText(LED.item({text}),11).pixels.join('')
+            return new Set(['Ω','Ж','ç','?'].map(draw)).size===4 && !selected().empty
+        }"""))
         self.el("#text").fill("Grüße!")
         self.click("effect:left", "settings")
         expect(self.el("#usbDiagnosis")).to_have_count(0)
@@ -210,6 +219,60 @@ class BrowserApp(unittest.TestCase):
 
     def test_firefox(self):
         self.exercise("firefox")
+
+    def test_unicode_cat_editor_and_usb(self):
+        p = self.visit(inject=MOCK + "mock.allowed=true")
+        cat = "\u14da\u160f\u15e2"
+        p.goto(self.url + "#katze")
+        expect(self.el("#text")).to_have_value(cat)
+        expect(self.el(".entry")).to_have_count(1)
+        original = p.evaluate("LED.preview(selected(),0).join('')")
+        self.assertIn("1", original)
+        self.el("#text").fill("A"*254)
+        self.el("#text").evaluate("el => el.setSelectionRange(254,254)")
+        self.click("symbols", "symbol:"+cat)
+        expect(self.el("#toast")).to_contain_text("zu wenig Platz")
+        expect(self.el("#text")).to_have_value("A"*254)
+        self.el("#text").evaluate("el => el.setSelectionRange(253,254)")
+        self.click("symbols", "symbol:"+cat)
+        expect(self.el("#text")).to_have_value("A"*253+cat)
+        self.el("#text").fill("Bleibt")
+        p.goto(self.url + "#katze")
+        self.click("cancel")
+        expect(self.el("#text")).to_have_value("Bleibt")
+        p.goto(self.url + "#katze")
+        self.click("catDemo")
+        self.assertEqual(p.evaluate("mock.writes"), [])
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.luma).items[0].text"), cat)
+        self.assertEqual(p.evaluate("LED.preview(selected(),0).join('')"), original)
+        self.click("send")
+        expect(self.el(".transferItem")).to_contain_text(cat)
+        self.click("confirmSend")
+        expect(self.el("#dialogTitle")).to_have_text("Per USB übertragen")
+        reports = p.evaluate("mock.writes")
+        self.assertEqual(list(map(len, reports)), [64,64,64])
+        payload = sum(reports, [])
+        pixels = "".join(str((payload[64+(x//8)*11+y] >> (7-x%8)) & 1)
+                         for y in range(11) for x in range(44))
+        self.assertEqual(pixels, original)
+        self.el("#modal .primary").click()
+        self.click("tab:pixel", "convert")
+        self.assertEqual(p.evaluate("current().frames"), [original])
+
+    def test_unicode_without_canvas_readback(self):
+        p = self.visit(inject=MOCK + """
+            mock.allowed=true
+            CanvasRenderingContext2D.prototype.getImageData = () => { throw Error('Readback denied') }
+        """)
+        self.el("#text").fill("ᓚᘏᗢ")
+        expect(self.el("#hint")).to_be_hidden()
+        self.el("#text").fill("👩🏽‍💻")
+        expect(self.el("#hint")).to_contain_text("Fehlende Zeichen")
+        self.assertTrue(p.evaluate("""() => LED.preview(selected(),0).join('')===
+            LED.preview(LED.plan(LED.item({text:'?'}),44,11),0).join('')"""))
+        self.click("send")
+        expect(self.el(".transferItem").first).to_contain_text("Fehlende Zeichen")
+        self.assertEqual(p.evaluate("mock.writes"), [])
 
     def test_move_draft_from_firefox_to_chromium(self):
         firefox = self.visit("firefox")
@@ -341,6 +404,7 @@ class BrowserApp(unittest.TestCase):
         expect(self.el("#version")).to_have_text(re.compile(r"^v\d+\.\d+\.\d+$"))
         self.click("changelog")
         expect(self.el("#changelog")).to_contain_text("Mit KI gestalten")
+        expect(self.el("#changelog")).to_contain_text("Unicode-Katze")
         self.el("#modal .close").click()
         expect(self.el('[data-a="effect:left"]')).to_have_attribute("aria-pressed", "true")
         # Check the offline manifest and *all* referenced files, including icons
@@ -390,6 +454,13 @@ class BrowserApp(unittest.TestCase):
         self.assertLessEqual(p.evaluate("data.size"), 8192)
         self.click("undo")
         expect(self.el(".entry")).to_have_count(3)
+        p.goto(scope + "index.html#katze")
+        self.click("catDemo")
+        expect(self.el("#text")).to_have_value("ᓚᘏᗢ")
+        self.el("#text").fill("ᓚᘏᗢ Ω")
+        self.assertTrue(p.reload().from_service_worker)
+        expect(self.el("#text")).to_have_value("ᓚᘏᗢ Ω")
+        self.assertFalse(p.evaluate("selected().missing"))
         self.assertEqual(p.evaluate("mock.writes"), [])
 
     def test_service_worker_update(self):

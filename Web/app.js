@@ -8,6 +8,7 @@ const modKey=/Mac|iPad|iPhone/.test(navigator.platform)?'⌘':'Strg+'
 const shortcuts={undo:modKey+'Z',redo:modKey+'⇧Z',save:modKey+'S',open:modKey+'O',send:modKey+'↵',
   play:'Leertaste',tap:'Leertaste'}
 const modal=$('modal'), menu=$('menu'), led=$('led')
+const unicodeCat='ᓚᘏᗢ'
 let art=makeArt(44,11), project=LED.project(art), index=0, frame=0, tab='text', tool='pencil', data
 let usb={state:'scanning',count:0,model:'',connection:''}, sendTarget=null, hasDraft=false
 let playing=false, playlist=false, elapsed=0, lastTime=0, lastKey='', lastDraw=0, stroke, dragIndex=-1, sending=false
@@ -196,14 +197,14 @@ function setup(){
   view();tell('ready');requestAnimationFrame(tick)
   LumaHID.start(devicesChanged).catch(()=>devicesChanged({state:'unavailable'})).then(startupDialogs)
   LumaUpdates.start()
-  window.addEventListener('hashchange',offerCongressDemo)
+  window.addEventListener('hashchange',offerDemo)
 }
 function startupDialogs(){
   // A damaged saved draft may already have opened its own recovery dialog.
   if(modal.open)return modal.addEventListener('close',startupDialogs,{once:true})
-  if(!usbRestricted())return offerCongressDemo()
+  if(!usbRestricted())return offerDemo()
   usbNotice()
-  modal.addEventListener('close',offerCongressDemo,{once:true})
+  modal.addEventListener('close',offerDemo,{once:true})
 }
 function usbRestricted(){
   return usb.state==='unsupportedBrowser'||usb.state==='blocked'
@@ -222,12 +223,24 @@ function usbNotice(){
     </div></div>`)
   modal.querySelector('.primary').focus({preventScroll:true})
 }
-function offerCongressDemo(){
-  if(location.hash!=='#40c3'||modal.open||sending||location.protocol==='file:')return
+function offerDemo(){
+  const cat=location.hash==='#katze'
+  if((!cat&&location.hash!=='#40c3')||modal.open||sending||location.protocol==='file:')return
   history.replaceState(null,'',location.pathname+location.search)
   dismissMenu()
+  if(cat){
+    if(!hasDraft)return loadCat()
+    return dialog('Unicode-Katze',`<p>Die Katze ${unicodeCat} besteht aus drei Zeichen. Du kannst sie wie normalen Text bearbeiten.</p>
+      <p>Laden ersetzt deinen aktuellen Entwurf.</p>`,'catDemo','Beispiel laden')
+  }
   dialog('40C3 in Hamburg',`<p>Fünf Motive für 44 × 11 LEDs, vom Hamburg-Gruß bis zur Matepause.</p>
     <p>Laden ersetzt deinen aktuellen Entwurf.</p>`,'congressDemo','Beispiel laden')
+}
+function loadCat(){
+  modal.close()
+  if(document.body.classList.contains('big'))act('expand')
+  const demo={...LED.project(art),title:'Unicode-Katze',items:[LED.item({text:unicodeCat})]}
+  window.lumaEvent('open',JSON.stringify(demo))
 }
 async function loadCongressDemo(anchor){
   anchor.disabled=true
@@ -320,7 +333,7 @@ function update(){
       for(const b of document.querySelectorAll('.timing button'))b.disabled=p.m.effect==='still'&&!p.fallback
     }
     const scroll=p.fallback?'Text zu breit. Laufschrift aktiviert.':''
-    $('hint').textContent=[p.note||scroll,p.missing?'Einige Zeichen werden vereinfacht oder durch „?“ ersetzt.':''].filter(Boolean).join(' ')
+    $('hint').textContent=[p.note||scroll,p.missing?'Fehlende Zeichen erscheinen als „?“.':''].filter(Boolean).join(' ')
     $('hint').hidden=!$('hint').textContent
   }
   if($('undo'))$('undo').disabled=!undo.length
@@ -587,6 +600,18 @@ function navigateMenu(e){
 function command(key,title,icon,shortcut=''){
   return textButton(key,(icon?ico(icon,16):'')+title+(shortcut?'<small>'+shortcut+'</small>':''),icon==='trash'?'red':'')
 }
+function symbolMenu(){
+  const symbols=[...'♥♡★☆☺☻⚡♪♫✓✕✦←↑→↓◆☀●∞☾♛✿☁✈✚⚑✉☕☂'].map(c=>textButton('symbol:'+c,c,'')).join('')
+  // Show the actual LEDs here, even when the OS has no Canadian syllabics font.
+  const {pixels,width}=ledText(LED.item({text:unicodeCat}),11)
+  let dots=''
+  pixels.forEach((on,i)=>{
+    if(on)dots+=`<rect x="${i%width}" y="${Math.floor(i/width)}" width="1" height="1"/>`
+  })
+  const icon=`<svg aria-hidden="true" width="${width*2}" height="22" viewBox="0 0 ${width} 11" fill="currentColor">${dots}</svg>`
+  return '<h3>Symbol einfügen</h3><div class="symbols">'+symbols+'</div><hr>'+
+    textButton('symbol:'+unicodeCat,'Unicode-Katze<span class="spacer"></span>'+icon,'')
+}
 function dialog(title,content,action='',confirm='OK',css='primary'){
   sendTarget=null
   modal.innerHTML='<h1 id="dialogTitle">'+title+'</h1>'+content+(action?
@@ -633,6 +658,7 @@ function help(){
   dialog('Luma verwenden',`<div id="guide">
     <h3>Dein erstes Motiv</h3>
     <p>Ersetze den Anzeigetext durch deinen Namen und wähle einen Effekt. Lange Texte laufen automatisch über das Schild.</p>
+    <p>Füge Unicode-Zeichen direkt ein oder wähle die Unicode-Katze im Smiley-Menü. Für zusätzliche Zeichen nutzt Luma die Schriften auf deinem Gerät. Prüfe die Vorschau, besonders bei Emojis.</p>
     <h3>Zeichnen und animieren</h3>
     <p>Wähle „Motiv hinzufügen“ und dann „Pixelmotiv“. Zeichne auf den LEDs. Ein Rechtsklick löscht Pixel. Dupliziere das Bild und verändere die Kopie für den nächsten Schritt.</p>
     <h3>Playlist übertragen</h3>
@@ -748,7 +774,7 @@ function startSend(){
   const details=data.plans.map((p,i)=>{
     const m=p.m
     const name=!m.frames.length&&m.name&&m.name!==m.text?m.name+' · '+m.text:label(m)
-    return `<div class="row transferItem"><span>${i+1} · ${html(name)}</span><small>${p.frames.length>1?p.frames.length+' Bilder':p.fallback?'Laufschrift':(LED.effects.find(e=>e[0]===p.m.effect)?.[1]||'Standbild')}</small></div>`
+    return `<div class="row transferItem"><span>${i+1} · <bdi>${html(name)}</bdi>${p.missing?' <strong class="red">Fehlende Zeichen werden zu „?“</strong>':''}</span><small>${p.frames.length>1?p.frames.length+' Bilder':p.fallback?'Laufschrift':(LED.effects.find(e=>e[0]===p.m.effect)?.[1]||'Standbild')}</small></div>`
   }).join('')
   dialog('Auf das Schild übertragen?',`<div class="usbTarget">${ico('usb',16)}<bdi>${html(usb.model)}</bdi> · USB verbunden</div>
     <p>Die Playlist ersetzt alle Motive auf dem Schild. Luma kann die bisherigen Motive nicht auslesen.</p>${details}
@@ -834,6 +860,7 @@ function act(value,anchor){
     case 'category':return Library.category(arg)
     case 'history':return Transfers.open()
     case 'congressDemo':return loadCongressDemo(anchor)
+    case 'catDemo':return loadCat()
     case 'logSelect':return Transfers.select(i)
     case 'logLoad':return Transfers.restore()
     case 'clearHistory':return dialog('Sendeverlauf leeren?', '<p>Alle Einträge im Verlauf dieses Browsers werden dauerhaft gelöscht. Dein Entwurf und das Schild bleiben unverändert.</p>', 'clearLog','Verlauf leeren','danger')
@@ -886,7 +913,7 @@ function act(value,anchor){
       const display=tab==='art'?Library.inspected():null
       const p=display?LED.plan(LED.fromArt(display),project.w,project.h,data.light):selected()
       if(p.empty)return toast('Wähle ein Motiv mit sichtbaren Pixeln.')
-      return tell('gif',{title:label(p.m).slice(0,60),...LED.gif(p,project.color,data.light.preview)})
+      return tell('gif',{title:LumaUnicode.truncate(label(p.m),60),...LED.gif(p,project.color,data.light.preview)})
     }
     case 'new':return dialog('Neues Projekt beginnen?', '<p>Dein aktueller Entwurf wird ersetzt.</p>','newYes','Neu erstellen')
     case 'newYes':
@@ -895,7 +922,7 @@ function act(value,anchor){
     case 'save':return tell('save',{title:project.title,text:JSON.stringify(project)})
     case 'open':return tell('open')
     case 'rename':case 'name':{
-      const name=key==='name'?label(project.items[i]).slice(0,60):project.title
+      const name=key==='name'?LumaUnicode.truncate(label(project.items[i]),60):project.title
       return dialog(key==='name'?'Motiv umbenennen':'Projekt umbenennen',`<p><input id="name" aria-label="Name" type="text" maxlength="60" value="${html(name)}"></p>`,'renamed:'+(key==='name'?i:'p'),'Übernehmen')
     }
     case 'renamed':
@@ -934,7 +961,7 @@ function act(value,anchor){
       checkpoint()
       const p=LED.plan(m,project.w,project.h)
       m.frames=p.frames.map(f=>LED.slice(f,p.sw,project.w,project.h,0).join(''))
-      m.name=label(m).slice(0,60);m.text='';m.effect='frames';m.speed=p.outputSpeed
+      m.name=LumaUnicode.truncate(label(m),60);m.text='';m.effect='frames';m.speed=p.outputSpeed
       delete m.secondEffect
       delete m.secondSpeed
       modal.close();frame=0;view();playing=false;controls();return store()
@@ -984,11 +1011,16 @@ function act(value,anchor){
     case 'bold':checkpoint();m.bold=!m.bold;view(true);return store()
     case 'spacing':return popup(anchor,'<h3>Zeichenabstand</h3>'+[1,2,3,4].map(x=>command('space:'+x,x+' Pixel',x===m.spacing?'check':'gap')).join(''),true)
     case 'space':checkpoint();m.spacing=i;view(true);return store()
-    case 'symbols':
-      return popup(anchor,'<h3>Symbol einfügen</h3><div class="symbols">'+[...'♥♡★☆☺☻⚡♪♫✓✕✦←↑→↓◆☀●∞☾♛✿☁✈✚⚑✉☕☂'].map(c=>textButton('symbol:'+c,c,'')).join('')+'</div>',true)
+    case 'symbols':return popup(anchor,symbolMenu(),true)
     case 'symbol':{
       const input=$('text')
-      if(input.value.length>=256&&input.selectionStart===input.selectionEnd)return toast('Der Text hat bereits 256 Zeichen.')
+      const limitHint='Dafür ist zu wenig Platz. Kürze zuerst den Text.'
+      const available=input.maxLength-input.value.length+(input.selectionEnd-input.selectionStart)
+      if(arg.length>available){
+        input.focus()
+        return toast(limitHint)
+      }
+      if($('toast').textContent===limitHint)$('toast').hidden=true
       input.setRangeText(arg,input.selectionStart,input.selectionEnd,'end')
       input.dispatchEvent(new Event('input',{bubbles:true}));return input.focus()
     }

@@ -38,6 +38,14 @@ Du hast das Schild schon am Kabel? [Hier geht’s direkt zur USB-Anleitung.](doc
 
 Mit der Schrift **Kompakt** und weniger Zeichenabstand passt mehr auf eine Zeile. Wenn du es lieber bewegt magst, wähle **Links** und stell das Tempo so ein, dass man den Namen beim Vorbeigehen lesen kann. Über **Zweiter Effekt** kannst du die Laufschrift zum Beispiel mit einer Welle kombinieren. Der Text bleibt editierbar.
 
+### Eine Katze aus drei Zeichen
+
+Kopier `ᓚᘏᗢ` ins Feld **Anzeigetext** oder klick auf den Smiley und wähle **Unicode-Katze**. Für Schwanz, Körper und Kopf bringt Luma eigene Pixelzeichen mit. So sieht die Katze auf jedem Rechner gleich aus. Klick aufs GIF, um sie selbst auszuprobieren.
+
+[![Die Unicode-Katze ᓚᘏᗢ auf dem LED-Schild](docs/unicode-katze.gif)](https://ghosthanger.github.io/LUMA/#katze)
+
+Du kannst auch andere Unicode-Zeichen tippen oder einfügen. Für Zeichen außerhalb der Luma-Schrift nutzt der Browser die Schriften auf deinem Gerät. Das klappt auch offline. Schau dir die Vorschau vor dem Senden an, denn je nach Gerät können die Zeichen anders aussehen. Bei komplexen Schriften und Emojis gehen auf wenigen LEDs leicht Details verloren. Fehlt ein Zeichen ganz, siehst du eventuell ein `?`. Ein kurzes Standbild kannst du [im Pixel-Editor festhalten](docs/START.md#unicode-ausprobieren).
+
 ### Chaosengel, Terminal und die Uhrzeit, die immer stimmt
 
 Unter **Vorlagen** findest du 1.000 Motive. Such nach `40C3` und schau dir **23:42**, **Chaosengel** oder **Matepause** an. Fahr mit der Maus über eine Kachel, um sie auf dem großen Display zu sehen. Ein Klick fügt eine Kopie zur Playlist hinzu. Mit dem Stern merkst du dir eine Vorlage für später.

@@ -33,22 +33,34 @@
     "◆":"081c3e7f3e1c08","☀":"082a1c771c2a08","●":"001c3e3e3e1c00","∞":"00003649360000",
     "☾":"0e183030311b0e","♛":"002a2a3e1c003e","✿":"082a3649362a08","☁":"001c2222417f00",
     "✈":"0406057f050604","✚":"001c1c7f1c1c00","⚑":"1f1f1f10101010","✉":"007f6355497f00",
-    "☕":"140028003e233e","☂":"081c3e7f080818","♬":"0f0f0909091b1b"
+    "☕":"140028003e233e","☂":"081c3e7f080818","♬":"0f0f0909091b1b",
+    // ᓚᘏᗢ and common text faces stay legible even without matching system fonts.
+    "ᓚ":"0000182040403f","ᘏ":"1e214159454539","ᗢ":"41635d4141413e",
+    "¯":"1f000000000000","ツ":"00295152020438","•":"00000606000000",
+    "ʕ":"0609080c040402","ʔ":"06090103020204","ᴥ":"00001c08082a14",
+    "╯":"0101010101021c","┻":"0404041f000000","━":"0000001f000000",
+    "□":"001f1111111f00","☠":"3e41555563493e","︵":"1c224100000000",
+    "（":"01020202020201","）":"02010101010102"
   }
   const tiny = {
     A:"25755",B:"65656",C:"34443",D:"65556",E:"74647",F:"74644",G:"34553",H:"55755",I:"72227",
     J:"11152",K:"55655",L:"44447",M:"57755",N:"57775",O:"25552",P:"65644",Q:"25573",R:"65655",
     S:"34216",T:"72222",U:"55557",V:"55552",W:"55775",X:"55255",Y:"55222",Z:"71247",
     0:"75557",1:"26227",2:"71247",3:"71217",4:"55711",5:"74617",6:"34652",7:"71122",8:"25252",9:"25716",
-    "!":"11101","?":"61202", "-":"00700", ".":"00001","+":"02720",":":"01010","♥":"05720"
+    "!":"11101","?":"61202", "-":"00700", ".":"00001","+":"02720",":":"01010","♥":"05720",
+    "ᓚ":[0,4,8,8,7],"ᘏ":[14,17,29,21,9],"ᗢ":[17,27,21,17,14]
   }
   const aliases = {"❤":"♥","💚":"♥","🧡":"♥","💜":"♥","💙":"♥","💛":"♥","🩷":"♥","🤍":"♡","⭐":"★","✨":"✦","🙂":"☺","😀":"☺","😊":"☺","🎵":"♫","✔":"✓","✅":"✓","➡":"→","⬅":"←","–":"-","—":"-","’":"'","‘":"'","„":'"',"“":'"',"”":'"',"·":"●","ẞ":"ß"}
-  function glyph(char, font) {
-    if (/\s/u.test(char)) return {rows:[],w:font==='tiny'?2:3}
-    const [key,mark] = (aliases[char]||char).normalize("NFD")
+  const accents={"\u0308":[5,0],"\u0301":[1,2],"\u0300":[4,2],"\u0302":[2,5],"\u0303":[2,5],"\u030a":[2,0]}
+  function glyph(cluster, font) {
+    if (/^\s+$/u.test(cluster)) return {rows:[],w:font==='tiny'?2:3}
+    const char=cluster.replace(/[\ufe0e\ufe0f]/g,'')
+    const [key,mark,extra] = (aliases[char]||char).normalize("NFD")
+    if(!latin[key]||extra||(mark&&!accents[mark])){
+      return LumaUnicode.raster(cluster,font)||{...glyph('?',font),missing:true}
+    }
     const small = font==="tiny" && tiny[key.toUpperCase()]
-    const code = latin[key] || latin["?"]
-    let rows = small ? [...small].map(Number) : code.match(/../g).map(b=>parseInt(b,16))
+    let rows = small ? [...small].map(Number) : latin[key].match(/../g).map(b=>parseInt(b,16))
     let w = Math.max(...rows).toString(2).length
     let y = small ? 3 : 2
     if (font==="tall" && !mark && rows.length===7) {
@@ -57,13 +69,13 @@
     }
     if (mark) {
       if (w<3) { rows=rows.map(r=>r<<1); w=3 }
-      const top=({"\u0308":[5,0],"\u0301":[1,2],"\u0300":[4,2],"\u0302":[2,5],"\u0303":[2,5],"\u030a":[2,0]})[mark]
-      if(top) { rows.unshift(...top.map(r=>r<<Math.floor((w-3)/2))); y-=2 }
+      rows.unshift(...accents[mark].map(r=>r<<Math.floor((w-3)/2))); y-=2
     }
-    return {rows,w,y,missing:!latin[key]||!!(mark&&!["̈","́","̀","̂","̃","̊"].includes(mark))}
+    return {rows,w,y}
   }
   globalThis.ledText = (item,height)=>{
-    const glyphs = Array.from(item.text.normalize('NFC').replace(/[\ufe0e\ufe0f]/g,''), ch=>glyph(ch,item.font))
+    const glyphs = LumaUnicode.split(item.text.normalize('NFC'))
+      .filter(ch=>!/^[\p{Cf}\ufe0e\ufe0f]+$/u.test(ch)).map(ch=>glyph(ch,item.font))
     const gap = item.spacing, bold = item.bold?1:0
     const width=Math.max(1,glyphs.reduce((n,g)=>n+g.w+bold+gap+(item.font==='slant'?1:0),0)-gap+(item.font==='slant'?1:0))
     const pixels = new Uint8Array(width*height)

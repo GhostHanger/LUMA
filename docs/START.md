@@ -27,6 +27,14 @@ Am einfachsten geht es mit dem [40C3-Beispiel](https://ghosthanger.github.io/LUM
 
 Nur der Nick soll aufs Schild? Wähle oben den **Projektnamen → Neues Projekt → Neu erstellen**. Jetzt gibt es genau ein leeres Textmotiv.
 
+### Unicode ausprobieren
+
+Tippe Unicode-Zeichen in **Anzeigetext** oder füge sie aus dem Chat ein. Probier gleich die Katze `ᓚᘏᗢ` aus. Du findest sie auch im **Smiley-Menü → Unicode-Katze**. Luma bringt alle drei Zeichen als Pixel mit, damit die Katze auf jedem Gerät gleich aussieht.
+
+Für weitere Zeichen wandelt dein Browser die Schriften auf deinem Gerät lokal in Pixel um. Prüfe die Vorschau auf dem Rechner, mit dem du das Schild beschreibst. Bei komplexen Schriften oder Emojis können Details fehlen. Siehst du ein `?`, fehlt dem Browser möglicherweise das Zeichen.
+
+**Dein Schriftzug soll auf einem anderen Rechner genauso aussehen?** Wähle **Standbild** und prüfe, ob der ganze Text aufs Display passt. Dupliziere das Motiv über die drei Punkte und wähle für die Kopie **Pixel-Editor → Umwandeln**. So kannst du einzelne LEDs nachbessern und behältst den ursprünglichen Text zum Weiterbearbeiten. Zu breite Texte werden beim Umwandeln abgeschnitten.
+
 ## 3. Sichern oder als GIF teilen
 
 | Du möchtest … | So geht es |
