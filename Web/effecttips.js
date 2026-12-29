@@ -126,6 +126,8 @@ globalThis.EffectTips = {
   'retro-card': 'Ein Lesekopf tastet das Motiv auf einem Lochstreifen ab.',
   'retro-slide': 'Ein Diarahmen schiebt das nächste Bild von rechts herein.',
 
+  ...PlusFX.effectTips,
+
   back: 'Spielt die Einzelbilder in umgekehrter Reihenfolge ab.',
   pendulum: 'Spielt die Animation vorwärts und dann rückwärts ab.',
   stretch: 'Jedes Bild erscheint doppelt, wodurch Dauer und Speicherbedarf steigen.',

@@ -27,17 +27,44 @@ footer{padding-inline:16px 13px;gap:4px}
 .filters #onlyFavorites[aria-pressed=true]{color:var(--accent);background:var(--soft);border-color:#9076db}
 .filters #onlyFavorites[aria-pressed=true] svg{fill:currentColor}
 .filters .selection select{padding-left:10px}
-.effecthead .groupChoice,#modal:has(#remixPreview) .groupChoice{flex-wrap:wrap;row-gap:3px}
-.effecthead .groupChoice{flex:1}
-.effecthead .groupChoice button{flex:1;padding-inline:clamp(4px,.54vw,10px)}
-#modal:has(#remixPreview){width:596px}
-#modal:has(#remixPreview) .groupChoice button{font-size:12px;padding-inline:5px;flex-basis:15%}
-@media(max-width:1160px){
-  .effecthead .groupChoice button{flex-basis:13%}
-  .effecthead .groupChoice:has(button:nth-child(15)) button{flex-basis:11.5%}
+/* Two independent rows. Keep tab positions steady as the active group changes. */
+.effectBars{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;min-width:0}
+.effectRow{display:flex;align-items:stretch;padding:3px;gap:3px;background:#f2f2f7;border-radius:10px}
+.effectTrack{
+  position:relative;display:flex;flex:1;min-width:0;gap:2px;
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain
 }
-@media(max-width:1110px){
-  .effecthead .groupChoice button{font-size:11.5px;padding-inline:4px}
+.effectTrack::-webkit-scrollbar{display:none}
+.effectRow button{min-height:28px;border-radius:7px;line-height:1.2}
+.effectTrack button{flex:1 0 auto;font-size:12.5px;font-weight:550;padding:0 7px;color:#56586b}
+.effectTrack button:hover,.effectRow .step:hover:not(:disabled){background:#fff;color:var(--accent)}
+.effectTrack button:focus-visible{outline-offset:-2px}
+.effectTrack button[aria-pressed=true]{
+  background:linear-gradient(#785af4,#6241dc);color:white;box-shadow:inset 0 0 0 1px #4421ad20
+}
+.effectRow .step{flex:0 0 28px;color:var(--accent)}
+.effectRow:has(.step:first-child:enabled:not([hidden])) .effectTrack{--fade-start:14px}
+.effectRow:has(.step:last-child:enabled:not([hidden])) .effectTrack{--fade-end:14px}
+.effectTrack{mask-image:linear-gradient(to right,transparent,#000 var(--fade-start,0px),#000 calc(100% - var(--fade-end,0px)),transparent)}
+.effectRow .step:first-child svg{transform:rotate(90deg)}
+.effectRow .step:last-child svg{transform:rotate(-90deg)}
+:root[data-theme=dark] .effectRow{background:#292a34}
+:root[data-theme=dark] .effectTrack button{color:var(--sub)}
+:root[data-theme=dark] .effectTrack button:hover,:root[data-theme=dark] .effectRow .step:hover:not(:disabled){background:#393a47;color:var(--ink)}
+:root[data-theme=dark] .effectTrack button[aria-pressed=true]{background:linear-gradient(#8261f0,#6745d3);color:white}
+.effects{grid-template-columns:repeat(8,minmax(0,1fr))}
+.es{min-width:0;white-space:normal;hyphens:auto;overflow-wrap:anywhere;line-height:1.14;padding:2px}
+#modal:has(#remixPreview){width:min(820px,96vw)}
+#modal:has(#remixPreview) #remixPreview{max-width:480px;margin:auto}
+#modal:has(#remixPreview) .effectBars{margin-top:14px}
+@media(min-width:931px) and (max-width:1160px){
+  .effectTrack button{font-size:12px;padding-inline:5px}
+}
+@media(min-width:761px) and (max-height:850px){
+  #panel:has(.effectBars){padding-block:15px}
+  #panel:has(.dual){padding-block:10px}
+  .effecthead{margin:14px 0 10px}
+  .effectfoot{margin-top:16px}
 }
 @media(min-height:791px) and (max-height:809px){
   #panel{padding-bottom:18px}
@@ -51,10 +78,11 @@ footer{padding-inline:16px 13px;gap:4px}
   #modal:has(#advancedLight) .row{margin-top:11px}
   #modal:has(#advancedLight) .actions{margin-top:16px}
   #hardware{padding-block:6px 14px}
-  #panel:has(.effecthead .groupChoice){padding-block:10px}
-  .effecthead:has(.groupChoice){margin:9px 0 6px}
-  .effecthead:has(.groupChoice) + .effects .es{height:60px}
-  #panel:has(.effecthead .groupChoice) .effectfoot{margin-top:11px}
+  #panel:has(.effectBars){padding-block:10px}
+  .effectRow button{min-height:24px}
+  .effecthead{margin:9px 0 6px}
+  .effecthead + .effects .es{height:60px}
+  #panel:has(.effectBars) .effectfoot{margin-top:11px}
   #lightOptions{margin:3px 0 7px}
   footer{padding-block:8px}
 }
@@ -265,7 +293,7 @@ body.big #playlistTempo{background:#292933;border-color:#48485b}
   #panel:has(.timeline .frame:only-child) .effecthead{margin-top:6px}
 }
 @media(min-height:726px) and (max-height:900px){
-  #panel:has(.timeline .frame:only-child,.dual){padding-block:14px}
+  #panel:has(.timeline .frame:only-child){padding-block:14px}
   #panel:has(.timeline .frame:only-child,.dual) .effecthead{margin-top:12px}
   #panel:has(.timeline .frame:only-child) .effectfoot{margin-top:14px}
 }

@@ -100,24 +100,61 @@
     if(rendered.has(effect))return FX.frame(src,w,h,effect,t)
     const k=Math.floor(i*lengthOf(effect)/n)
     const rad=t*Math.PI*2,f=new Uint8Array(w*h)
+    const cy=(h-1)/2
+    let left=w,right=-1,bottom=0
+    if(['scan','split','type','pulse','rain'].includes(effect)){
+      for(let j=0;j<src.length;j++)if(src[j]){
+        left=Math.min(left,j%w)
+        right=Math.max(right,j%w)
+        bottom=Math.max(bottom,Math.floor(j/w))
+      }
+      if(right<left)return f
+    }
+    const span=right-left+1,mid=(left+right)/2
+    const cursor=left+Math.floor((k+1)/18*span)
+    const sweep=clamp(mid-Math.max(1.5,(span-1)*.47)*Math.cos(rad),0,w-1)
+    // Expand very narrow glyphs instead of collapsing their strokes to one dot.
+    const beat=Math.sin(rad)**2
+    if(effect==='pulse'&&span<=3){
+      // Inverse mapping fills in adjacent pixels as the glyph grows.
+      const zoom=1+.55*beat
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const sx=Math.round(mid+(x-mid)/zoom),sy=Math.round(cy+(y-cy)/zoom)
+        f[y*w+x]=src[sy*w+sx]
+      }
+      return f
+    }
+    const scale=1-(span<7 ? .34 : .17)*beat
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       if(!src[y*w+x]) continue
       let a=x,b=y
-      const part=x<(w/2)?-1:1
+      const part=x<mid?-1:1
       switch(effect) {
         case 'wave': b+=Math.round(1.7*Math.sin(rad-x/4));break
         case 'jump': b-=Math.round(2*Math.max(0,Math.sin(rad-Math.floor(x/6)*.5)));break
         case 'glitch': if([2,3,7,9,16].includes(k)) a+=Math.round(5*Math.sin(y*12+k*4));break
-        case 'type': if(x>Math.floor((k+1)/18*w))continue;break
-        case 'pulse': a=Math.round((x-w/2)*(.91+.09*Math.cos(rad*2))+w/2)
-          b=Math.round((y-5)*(.91+.09*Math.cos(rad*2))+5);break
-        case 'rain': b-=Math.max(0,h-k+((x*197)%7));break
-        case 'scan': if(Math.abs(x-(w/2)*(1-Math.cos(rad)))>w*.37) continue;break
-        case 'split': a+=part*Math.round(w*.25*(1-Math.cos(rad)));break
+        case 'type': if(x>=cursor)continue;break
+        case 'pulse':
+          a=Math.round(mid+(x-mid)*scale)
+          b=Math.round(cy+(y-cy)*scale)
+          break
+        case 'rain': {
+          const delay=(x*5)%6
+          b-=Math.max(0,Math.round(Math.max(0,bottom-2)*(1-Math.max(0,k-delay)/10)))
+          break
+        }
+        case 'scan': if(Math.abs(x-sweep)>Math.max(1.5,span*.52))continue;break
+        case 'split':
+          a+=part*Math.round(Math.min(w*.22,Math.max(2,part<0?left:w-1-right))*(1-Math.cos(rad))/2)
+          break
       }
       if(a>=0&&a<w&&b>=0&&b<h)f[b*w+a]=1
     }
-    if(effect==='type'&&k<18) for(let y=1;y<h-1;y++) f[y*w+Math.min(w-1,Math.floor((k+1)/18*w))]=1
+    if(effect==='type'&&k<18&&cursor<w)for(let y=1;y<h-1;y++)f[y*w+cursor]=1
+    if(effect==='scan'){
+      const x=Math.round(sweep)
+      f[x]=f[(h-1)*w+x]=1
+    }
     return f
   }
   function phase(i,cycles,active){
@@ -136,7 +173,8 @@
   }
   function plan(m,w,h,light) {
     const isPixel=!!m.frames.length
-    const text=isPixel?null:ledText(m,h)
+    // Whitespace alone must not replace a standalone effect with a scrolling blank.
+    const text=isPixel?null:ledText(m.text.trim()?m:{...m,text:''},h)
     let sw=isPixel?w:text.width
     const base=isPixel?m.frames.map(s=>Uint8Array.from(s,Number)):[text.pixels]
     const fallback=sw>w&&!horizontal(m.effect)
@@ -150,7 +188,8 @@
     // A long text needs a moving window. Apply both chosen effects to it,
     // unless one is already a scroll, in which case that sets the direction.
     const scrollUnderBoth=fallback&&second&&!horizontal(second)&&m.effect!=='still'
-    const scrollSecond=(sw>w||horizontal(effect))&&horizontal(second)
+    // Standbild plus a direction should scroll the unpadded glyphs natively.
+    const scrollSecond=(horizontal(effect)||effect==='still')&&horizontal(second)
     const firstStatic=effect==='still'||scrollSecond&&(horizontal(m.effect)||m.effect==='still')
     const secondSpeed=second&&!isSequence(second)?num(m.secondSpeed,1,8,m.speed):m.speed
     let outputSpeed=firstStatic?secondSpeed:m.speed,cycles=[1,1],active
@@ -197,8 +236,11 @@
     const frames=light?.raster?source.map(f=>BadgeLight.mask(f,sw,light.keep)):source
     const tiles=Math.ceil(sw/8)*frames.length
     const timing=Tempo.timing(mode,outputSpeed,frames.length,w,sw)
+    // Check the whole rendered loop. A jet can enter after a blank first frame.
+    // The badge adds the laser and running border itself, as in preview().
+    const empty=!m.border&&mode!==modes.laser&&!frames.some(f=>f.includes(1))
     return {w,h,sw,frames,mode,tiles,...timing,outputSpeed,cycles,active,firstStatic,fallback,note,missing:!!text?.missing,
-      empty:!base.some(f=>f.includes(1))||!frames.some(f=>f.includes(1)),m,custom:custom||!!second}
+      empty,m,custom:custom||!!second}
   }
   function preview(p,ms) {
     const {mode,w,h,sw,duration,frames,m}=p
@@ -257,7 +299,7 @@
     })
     const empty=plans.findIndex(p=>p.empty)
     const issue=size>8192?'Speicher voll. Kürze eine Animation oder entferne ein Motiv.':
-      empty!==-1?'Motiv '+(empty+1)+' ist leer. Gib Text ein, zeichne oder entferne es.':''
+      empty!==-1?'Motiv '+(empty+1)+' ist leer. Gib Text ein, zeichne etwas oder wähle einen Effekt wie „Überflug“.':''
     return {bytes,plans,size,issue,light}
   }
   globalThis.LED={effects,specials,sequence,isSequence,remix,colors,clamp,item,blank,project,fromArt,validate,resize,slice,plan,preview,compile,gif}

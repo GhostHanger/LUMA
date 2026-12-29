@@ -115,7 +115,7 @@ class BrowserApp(unittest.TestCase):
 
     def download_guide(self, size):
         before = self.page.evaluate("localStorage.luma")
-        self.click("project", "aiGuide")
+        self.el("header").get_by_role("button", name="Mit KI gestalten").click()
         expect(self.el("#aiGuide")).to_contain_text(size)
         with self.page.expect_download() as save:
             self.click("downloadGuide")
@@ -342,6 +342,103 @@ class BrowserApp(unittest.TestCase):
         self.el("#search").fill("Raketenflug")
         self.el(".art").first.click()
         expect(self.el(".entry")).to_have_count(3)
+
+    def test_ai_button_and_project_menu(self):
+        p = self.visit(inject=MOCK)
+        self.el("#text").fill("NIKA")
+        before = p.evaluate("localStorage.luma")
+        button = self.el("header").get_by_role("button", name="Mit KI gestalten")
+        for width in (320, 390, 540, 761, 960, 1180):
+            p.set_viewport_size({"width":width, "height":780})
+            expect(button).to_be_in_viewport()
+            self.assertTrue(self.el("header").evaluate("el => el.scrollWidth <= el.clientWidth + 1"), width)
+        p.set_viewport_size({"width":390, "height":780})
+        button.click()
+        expect(self.el("#dialogTitle")).to_have_text("Mit KI gestalten")
+        dialog = self.el("#aiGuide").inner_text()
+        p.keyboard.press("Escape")
+        self.click("project")
+        self.el('#menu [data-a="aiGuide"]').click()
+        expect(self.el("#aiGuide")).to_have_text(dialog)
+        self.assertEqual(p.evaluate("localStorage.luma"), before)
+        self.assertEqual(p.evaluate("mock.writes"), [])
+
+    def test_long_text_hint_and_scroll_direction(self):
+        p = self.visit(inject=MOCK + "mock.allowed=true")
+        self.el("#text").fill("LUMA HACKCENTER")
+        self.click("effectPage:0", "effect:wave")
+        expect(self.el("#hint")).to_contain_text("als zweiten Effekt")
+        self.click("effectPage:-1", "effect:still", "layer:2", "effectPage:-1", "effect:right")
+        self.el("#text").fill("I")
+        expect(self.el("#hint")).to_be_hidden()
+        self.assertEqual(p.evaluate("selected().mode"), 1)
+        self.click("send")
+        expect(self.el(".transferItem").first).to_contain_text("Laufschrift rechts")
+        self.assertEqual(p.evaluate("mock.writes"), [])
+
+    def test_effect_rows_and_remix(self):
+        p = self.visit(inject=MOCK)
+        self.el("#text").fill("LUMA")
+        tracks = self.el("#panel .effectTrack")
+        expect(tracks).to_have_count(2)
+        for row in (0,1):
+            expect(tracks.nth(row).locator("button")).to_have_count(12)
+        expect(self.el(".effecthead select")).to_have_count(0)
+        self.assertEqual(p.evaluate("art.length"),1000)
+        expect(self.el("#setLibrary b")).to_have_text("119")
+        before = p.evaluate("JSON.stringify(project)")
+        self.el("#panel .effectTrack").get_by_text("Wetter", exact=True).click()
+        self.assertEqual(p.evaluate("JSON.stringify(project)"),before)
+        self.click("effect:wx-flurry", "layer:2")
+        self.el("#panel .effectTrack").get_by_text("Schrift", exact=True).click()
+        self.click("effect:ink-line")
+        p.reload()
+        expect(self.el('#panel .effectTrack [aria-pressed=true]')).to_have_text("Wetter")
+        self.assertEqual(p.evaluate("[current().effect,current().secondEffect,data.issue]"),
+                         ["wx-flurry","ink-line",""])
+        self.click("layer:2")
+        expect(self.el('#panel .effectTrack [aria-pressed=true]')).to_have_text("Schrift")
+        self.el("#panel .effectTrack").get_by_text("Zeit", exact=True).click()
+        expect(self.el(".timing button")).to_have_count(4)
+        self.click("select:1","remix")
+        expect(self.el("#modal .effectTrack")).to_have_count(2)
+        self.el("#modal .effectTrack").get_by_text("Weltall", exact=True).click()
+        original = p.evaluate("current().frames")
+        self.click("mix:space-warp", "saveRemix")
+        self.assertNotEqual(p.evaluate("current().frames"),original)
+        self.click("undo")
+        self.assertEqual(p.evaluate("current().frames"),original)
+        self.assertEqual(p.evaluate("mock.writes"),[])
+
+    def test_scroll_effect_rows_independently(self):
+        p = self.visit(width=390, height=844)
+        p.emulate_media(reduced_motion="reduce")
+        rows = self.el("#panel .effectRow")
+        right = rows.nth(1).locator(".step").last
+        left = rows.nth(1).locator(".step").first
+        expect(right).to_be_enabled()
+        expect(left).to_be_disabled()
+        right.click()
+        expect(left).to_be_enabled()
+        self.assertEqual(rows.first.locator(".effectTrack").evaluate("el=>el.scrollLeft"),0)
+        for _ in range(5):
+            if not right.is_enabled():
+                break
+            right.click()
+        expect(right).to_be_disabled()
+        rows.nth(1).get_by_text("Elemente",exact=True).click()
+        self.click("effect:elem-vines")
+        p.reload()
+        active = self.el('#panel .effectTrack [aria-pressed=true]')
+        expect(active).to_have_text("Elemente")
+        self.assertTrue(active.evaluate("""el=>{
+            const track=el.parentElement
+            return el.offsetLeft>=track.scrollLeft &&
+                el.offsetLeft+el.offsetWidth<=track.scrollLeft+track.clientWidth+1
+        }"""))
+        p.set_viewport_size({"width":1280,"height":820})
+        expect(right).to_be_hidden()
+        self.assertEqual(p.evaluate("current().effect"),"elem-vines")
 
     def test_keyboard_and_blocked_storage(self):
         p = self.visit(inject="""Object.defineProperty(window,'localStorage',{
@@ -584,6 +681,35 @@ class BrowserApp(unittest.TestCase):
         expect(self.el("#sizeNote")).to_be_hidden()
         self.click("cancel")
         expect(self.el("#dims")).to_have_text("48 × 12 px")
+
+    def test_effect_only_transfer(self):
+        p = self.visit(inject=MOCK + "mock.allowed=true")
+        self.click("add", "blank")
+        self.el("#panel .effectTrack").get_by_text("Technik", exact=True).click()
+        self.click("effect:tech-jet")
+        expect(self.el(".entry.selected")).to_contain_text("Überflug")
+        expect(self.el(".entry.selected")).to_contain_text("Nur Effekt")
+        expect(self.el("#gif")).to_be_enabled()
+        self.assertEqual(p.evaluate("mock.writes"), [])
+        self.click("send")
+        expect(self.el(".transferItem").nth(2)).to_contain_text("Überflug")
+        expect(self.el(".transferItem").nth(2)).to_contain_text("24 Bilder")
+        self.click("confirmSend")
+        expect(self.el("#dialogTitle")).to_have_text("Per USB übertragen", timeout=15000)
+        payload = sum(p.evaluate("mock.writes"), [])
+        self.assertEqual(payload[10] & 15, 5)
+        self.assertEqual(payload[20:22], [0,144])
+        offset = 64 + 11 * sum(payload[i]*256 + payload[i+1] for i in [16,18])
+        self.assertFalse(any(payload[offset:offset+66]))
+        self.assertTrue(any(payload[offset+66:offset+24*66]))
+        self.el("#modal .primary").click()
+        self.click("project", "new", "newYes", "send")
+        expect(self.el("#dialogTitle")).to_have_text("Leeres Motiv")
+        self.click("cancel")
+        self.el("#panel .effectTrack").get_by_text("Technik", exact=True).click()
+        self.click("effect:tech-jet", "tab:pixel")
+        self.assertEqual(p.evaluate("[current().effect, data.issue]"), ["tech-jet", ""])
+        self.assertEqual(p.evaluate("mock.writes.flat()"), payload)
 
     def test_transfer_requires_unchanged_reviewed_project(self):
         p = self.visit(inject=MOCK + "mock.allowed=true")

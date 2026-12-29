@@ -6,7 +6,7 @@
   const unit=v=>max(0,min(1,v))
 
   function frame(src,w,h,id,t){
-    t=wrap(t,1)
+    t-=floor(t)
     const a=t*tau,cx=(w-1)/2,cy=(h-1)/2,last=h-1
     const f=Uint8Array.from(src,Number)
     const index=(x,y)=>x>=0&&y>=0&&x<w&&y<h?y*w+x:-1
@@ -104,11 +104,14 @@
         const d=round(5*(.5-.5*cos(a))**2)
         remap((x,y)=>put(cx+(x-cx)*(1-d/cx),y))
         for(const s of sides){
-          const left=s<0?0:w-1
-          // The coils occupy only the room released by the squeezed image.
-          for(let y=1;y<last;y++){
-            const x=round(.5*max(2,d-1)*(1+sin(y*1.65+a*2)))
-            put(left+s*x,y)
+          // Draw two connected coils inward, in the margin freed by the squeeze.
+          const edge=s<0?0:w-1
+          let previous=0
+          for(let y=1;d>0&&y<last;y++){
+            const x=round((d-1)*(.5-.5*cos(2*tau*(y-1)/(h-3))))
+            for(let j=min(previous,x)+1;j<max(previous,x);j++)put(edge-s*j,y)
+            put(edge-s*x,y)
+            previous=x
           }
           const y=s<0?0:last
           for(const j of [0,1,4,9]){
@@ -152,12 +155,13 @@
       case 'move-stitch':{
         for(const s of sides){
           const y=s>0?0:last
+          const x=wrap((s>0?0:w-1)+s*round(t*w),w)
+          // Each thread moves with its own needle, including at the seam.
           for(let j=0;j<w;j++){
-            const x=wrap(round(t*w)+j,w)
-            if(j%6<3)put(x,y,1-get(x,y))
-            if(j%6===0)back(x,y+s)
+            const u=wrap(x+s*j,w)
+            if(j%6<3)put(u,y,1-get(u,y))
+            if(j%6===0)back(u,y+s)
           }
-          const x=round((s>0?t:1-t)*w)%w
           for(let k=-2;k<=2;k++)put(wrap(x+k,w),y,0)
           for(let k=0;k<4;k++)put(wrap(x+s*k,w),y+s*k)
           put(wrap(x+s*2,w),y+s*3);put(wrap(x+s*3,w),y+s*2)

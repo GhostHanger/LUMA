@@ -1,5 +1,14 @@
 # Luma Web
 
+## 1.2.0
+
+- Effekte ohne Text · „Überflug“ und andere Effekte mit eigenen leuchtenden Pixeln kannst du jetzt auch allein aufs Schild übertragen oder als GIF speichern. Das funktioniert auch in bestehenden Projekten.
+- Effekte · 80 neue Effekte in zehn Gruppen. Lass eine Katze über deinen Namen laufen oder schick ihn mit „Warpflug“ ins Weltall.
+- Auswahl · Die Effektgruppen stehen in zwei Reihen. Auf schmalen Bildschirmen kannst du jede Reihe wischen oder mit den Pfeilen verschieben.
+- Mit KI gestalten · Die Anleitung für deinen KI-Chat öffnest du jetzt direkt oben neben dem Sendeverlauf.
+- Remix · Die neuen Effekte kannst du auch mit deinen Pixelanimationen kombinieren.
+- Vorschau · Scanner und Puls passen sich kurzen Namen an. Bei „Standbild“ mit Laufschrift läuft der Text ohne die lange Pause durchs Bild.
+
 ## 1.1.0
 
 - Unicode · Kopiere Zeichen aus dem Chat direkt ins Textfeld. Für Zeichen außerhalb der Luma-Schrift nutzt der Browser die Schriften auf deinem Gerät. Das geht auch offline.

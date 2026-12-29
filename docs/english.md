@@ -18,7 +18,7 @@ You can type or paste other Unicode characters too. For characters outside the b
 
 **Try a short film.** Open **Fertige Playlists**, choose **40C3** and select **Blinkenlights im Taschenformat**. **Als Film ansehen** plays all four scenes. **Als Entwurf laden** replaces the current draft. Use the undo arrow to go back.
 
-**Create a project with an AI chat.** Set your display size in **Einstellungen**, then click the project name and choose **Mit KI gestalten … → Anleitung laden (.txt)**. Attach the German instructions to your chat and describe your design in your preferred language. The download includes the selected size. Your draft stays in the browser. Save a copy before opening the generated `.luma.json` via **Öffnen …**. Preview the result with **Abspielen**.
+**Create a project with an AI chat.** Set your display size in **Einstellungen**, then choose **Mit KI gestalten** (**KI** on smaller screens) in the top bar and click **Anleitung laden (.txt)**. Attach the German instructions to your chat and describe your design in your preferred language. The download includes the selected size. Your draft stays in the browser. Save a copy before opening the generated `.luma.json` via **Öffnen …**. Preview the result with **Abspielen**.
 
 **Updates.** Click the version number next to Luma for the [changelog](../Web/CHANGELOG.md). Choose **Später** to keep editing. Click the version number and **Update anzeigen** to bring the notice back. **Jetzt aktualisieren** reloads just the current tab.
 

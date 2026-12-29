@@ -3,7 +3,7 @@
   const {min,max,sin,cos,abs,round,floor,PI}=Math
   const wrap=(v,n)=>((v%n)+n)%n
   function frame(src,w,h,id,t){
-    t=wrap(t,1)
+    t-=floor(t)
     const a=2*PI*t,cx=(w-1)/2,cy=(h-1)/2,last=h-1
     const f=Uint8Array.from(src,Number)
     const valid=(x,y)=>x>=0&&x<w&&y>=0&&y<h

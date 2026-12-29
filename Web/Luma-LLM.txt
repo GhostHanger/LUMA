@@ -47,7 +47,7 @@ Projektregeln
 • items enthält 1 bis 8 Motive in Abspielreihenfolge. Jedes Motiv braucht
   name und text als Zeichenketten sowie frames als Array, auch wenn sie leer sind.
   title und name haben jeweils höchstens 60 Zeichen. name ist der Listenname.
-  Nur text oder die Pixel in frames erscheinen auf dem Schild.
+  Auf dem Schild erscheinen der Text, die Pixel aus frames und die gewählten Effekte.
 • color gilt für Vorschau und GIF. Wähle Grün, Rot, Blau, Weiß, Orange, Gelb,
   Pink, Türkis oder Violett. brightness gilt für das ganze Projekt. Bevorzuge
   die Schildstufen 25, 50, 75 oder 100. Ohne Vorgabe nimm Grün und 100.
@@ -56,6 +56,8 @@ Projektregeln
 
 Text und Effekte
 
+• Für einen Jet ohne Text setze text auf "", frames auf [] und effect auf
+  "tech-jet". Effekte wie "wave" bewegen nur vorhandenen Text oder Pixel.
 • Halte Schriftzüge editierbar. Setze frames auf [] und text auf eine sichtbare
   Zeile mit höchstens 256 Zeichen. Luma enthält Pixelzeichen für lateinische
   Buchstaben, Umlaute, ß, Ziffern, die Unicode-Katze ᓚᘏᗢ und Symbole wie
@@ -75,7 +77,7 @@ Text und Effekte
   Bewegung    wave jump glitch type pulse rain scan split
   Übergänge   assemble zip fall whirl diagonal roll mosaic flipIn
   Extras      orbit sparks wind water jelly stars shake marquee
-  Spiele      xp lock portal life level crt paddle boost
+  Gaming      xp lock portal life level crt paddle boost
   Magie       magic-broom magic-hat magic-wand magic-motes magic-moon magic-runes magic-flame magic-frost
   Party       partyfx-fireworks partyfx-confetti partyfx-notes partyfx-footlights partyfx-equalizer partyfx-balloons partyfx-disco partyfx-crowd
   Technik     tech-radar tech-sonar tech-camo tech-jet tech-chute tech-radio tech-rope tech-track
@@ -85,6 +87,16 @@ Text und Effekte
   Natur       nature-bubbles nature-birds nature-leaves nature-surf nature-seeds nature-bloom nature-aurora nature-rain
   Reise       trip-train trip-cable trip-tunnel trip-compass trip-sail trip-road trip-palm trip-stamp
   Retro       retro-flap retro-tube retro-tape retro-print retro-blocks retro-vinyl retro-card retro-slide
+  Wetter      wx-flurry wx-fog wx-thunder wx-hail wx-rainbow wx-gust wx-icicle wx-sunrise
+  Weltall     space-warp space-orbit space-beam space-hole space-sat space-moonrise space-launch space-stars
+  Grusel      spook-web spook-bats spook-hand spook-eyes spook-slime spook-flicker spook-rise spook-spider
+  Tierisch    pet-cat pet-mouse pet-bird pet-snail pet-paws pet-fish pet-ants pet-dog
+  Schrift     ink-line ink-marker ink-bubble ink-bracket ink-drop ink-dance ink-shadow ink-outline
+  Spielhalle  arc-snake arc-blocks arc-invader arc-coins arc-laser arc-boom arc-count arc-warp
+  Geometrie   geo-check geo-kaleido geo-zoom geo-spin geo-ring geo-dither geo-stripes geo-spiral
+  Hackcenter  hack-bits hack-decode hack-net hack-stream hack-parity hack-power hack-prompt hack-glyph
+  Feste       fest-garland fest-candles fest-gift fest-sparkler fest-globe fest-stream fest-lights fest-cork
+  Elemente    elem-flood elem-melt elem-frost elem-sand elem-ember elem-signal elem-twister elem-vines
 
 Eigene Pixelbilder und Filme
 

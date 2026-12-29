@@ -35,7 +35,12 @@ const effectNames=new Map([...LED.effects,...LED.specials,...LED.sequence].map((
 const groupNames=['Bewegung','Übergänge',...FX.groups.map(([name])=>name)]
 const specialPage=id=>Math.floor(LED.specials.findIndex(row=>row[0]===id)/8)
 const needsPlayback=m=>m.blink||m.border||!!m.secondEffect||(m.effect==='frames'?m.frames.length>1:m.effect!=='still')
-const label=m=>m.name||m.text.trim()||(m.frames.length?'Pixelmotiv':'Neuer Text')
+function soloEffect(m){
+  if(m.frames.length ? m.frames.length>1||m.frames[0].includes('1') : m.text.trim())return ''
+  return [m.effect,m.secondEffect].filter(id=>id&&id!=='still'&&id!=='frames')
+    .map(id=>effectNames.get(id)).join(' + ')||(m.border?'Laufrahmen':'')
+}
+const label=m=>m.name||m.text.trim()||soloEffect(m)||(m.frames.length?'Pixelmotiv':'Neuer Text')
 function tell(event,values={}){
   return LumaFiles.handle(event,values)
 }
@@ -185,6 +190,7 @@ function setup(){
   ;[1,3,5,3,1].forEach((n,x)=>{for(let y=0;y<n;y++)dots+=`<circle cx="${2.5+x*5}" cy="${12.5+5*(y-(n-1)/2)}" r="1.85"/>`})
   $('mark').innerHTML='<svg width="22" height="22" viewBox="0 0 25 25" fill="white">'+dots+'</svg>'
   $('send').innerHTML=ico('send',17)+'Übertragen'
+  $('aiButton').innerHTML=ico('spark',17)+'<span>Mit KI gestalten</span>'
   $('recent').innerHTML=ico('history',17)+'<span>Verlauf</span>'
   $('recent').setAttribute('aria-label','Sendeverlauf')
   $('add').innerHTML=ico('plus',17)+'Motiv hinzufügen'
@@ -332,7 +338,9 @@ function update(){
     if(editingSecond&&secondPage===groupNames.length){
       for(const b of document.querySelectorAll('.timing button'))b.disabled=p.m.effect==='still'&&!p.fallback
     }
-    const scroll=p.fallback?'Text zu breit. Laufschrift aktiviert.':''
+    const scroll=!p.fallback?'':p.m.effect!=='still'&&!p.m.secondEffect
+      ? 'Text zu breit. Für Laufschrift mit Effekt wähle „Links“ oder „Rechts“ als zweiten Effekt.'
+      : 'Text zu breit. Laufschrift aktiviert.'
     $('hint').textContent=[p.note||scroll,p.missing?'Fehlende Zeichen erscheinen als „?“.':''].filter(Boolean).join(' ')
     $('hint').hidden=!$('hint').textContent
   }
@@ -345,19 +353,21 @@ function rail(){
   $('add').disabled=project.items.length===8
   $('items').innerHTML=project.items.map((m,i)=>{
     const effect=data.plans[i].fallback&&!m.secondEffect?'Links':effectNames.get(m.effect)||'Standbild'
-    const sub=data.plans[i].empty?'Leer':m.secondEffect?effect+' + '+effectNames.get(m.secondEffect):
+    const solo=soloEffect(m)
+    const sub=data.plans[i].empty?'Leer':solo?(m.name?solo:'Nur Effekt'):m.secondEffect?effect+' + '+effectNames.get(m.secondEffect):
       m.frames.length>1?m.frames.length+' Bilder':effect
     return `<div class="entry ${i===index?'selected':''}" data-index="${i}" draggable="true">
       <button class="pick" data-a="select:${i}" aria-pressed="${i===index}">
         <span class="handle"><span>${i+1}</span>${ico('grip',16)}</span>
-        <span class="tile">${m.frames.length?`<canvas id="tile${i}" width="78" height="78"></canvas>`:ico('text',20)}</span>
+        <span class="tile">${solo?ico('spark',20):m.frames.length?`<canvas id="tile${i}" width="78" height="78"></canvas>`:ico('text',20)}</span>
         <span class="desc"><strong>${html(label(m))}</strong><small>${sub}</small></span>
       </button>
       ${button('entry:'+i,'more','Motivoptionen · '+(i+1)+' · '+html(label(m)))}</div>`
   }).join('')
   project.items.forEach((m,i)=>{
-    if(!m.frames.length)return
-    const ctx=$('tile'+i).getContext('2d')
+    const tile=$('tile'+i)
+    if(!tile)return
+    const ctx=tile.getContext('2d')
     const isHeart=m.name==='Herzfunkeln'
     ctx.fillStyle=isHeart?'#f45079':document.documentElement.dataset.theme==='dark'?'#baaaff':'#6653e4'
     const a=project.w/2
@@ -380,7 +390,7 @@ function layerControls(m){
     ${button('removeSecond','close',m.secondEffect?'Zweiten Effekt entfernen':'Auswahl abbrechen','icon',15)}
   </div>`
 }
-function render(){
+function render(barOffsets){
   if(!art||art[0].frames[0].length!==project.w*project.h)art=makeArt(project.w,project.h)
   const tabs=[['text','text','Text'],['pixel','pencil','Pixel-Editor'],['art','grid','Vorlagen']]
   if(current().frames.length)tabs[0]=['text','plus','Neuer Text']
@@ -397,8 +407,9 @@ function render(){
     $('panel').innerHTML=tab==='pixel'?pixelPanel(m):textPanel(m)
     $('panel').scrollTop=0
     $('panel').querySelector('[data-a=bold]')?.setAttribute('aria-pressed',m.bold)
-    for(const el of $('panel').querySelectorAll('[data-a^="tool:"],.groupChoice button')){
-      el.setAttribute('aria-pressed',el.classList.contains('on')||el.classList.contains('active'))
+    layoutBars($('panel'),barOffsets)
+    for(const el of $('panel').querySelectorAll('[data-a^="tool:"]')){
+      el.setAttribute('aria-pressed',el.classList.contains('on'))
     }
   }
   for(const slider of document.querySelectorAll('.speed input'))range(slider)
@@ -423,16 +434,54 @@ function speedControl(m,second=false){
     <input id="${id}" type="range" min="1" max="8" value="${value}">
     <b id="${second?'secondRate':'rate'}">${value} / 8</b></div>`
 }
+// The same two rows are used for text, single frames and the Remix dialog.
+// Keep the split stable when the second layer adds the Zeit group.
+function effectBars(labels,action,selected){
+  const first=action==='effectPage'?-1:0
+  const split=Math.ceil((action==='effectPage'?groupNames.length+1:labels.length)/2)
+  const buttons=labels.map((label,j)=>
+    `<button data-a="${action}:${first+j}" aria-pressed="${first+j===selected}">${html(label)}</button>`)
+  return '<div class="effectBars">'+[buttons.slice(0,split),buttons.slice(split)].map((row,i)=>`
+    <div class="effectRow">
+      <button class="step" aria-label="Reihe ${i+1} nach links" hidden>${ico('chevron',16)}</button>
+      <div class="effectTrack" role="group" aria-label="Effektgruppen, Reihe ${i+1}">${row.join('')}</div>
+      <button class="step" aria-label="Reihe ${i+1} nach rechts" hidden>${ico('chevron',16)}</button>
+    </div>`).join('')+'</div>'
+}
+function layoutBars(root,offsets=[]){
+  root.querySelectorAll('.effectRow').forEach((row,i)=>{
+    const [prev,track,next]=row.children
+    prev.hidden=next.hidden=true
+    if(track.scrollWidth<=track.clientWidth)return
+    prev.hidden=next.hidden=false
+    const update=()=>{
+      prev.disabled=track.scrollLeft<=1
+      next.disabled=track.scrollLeft+track.clientWidth>=track.scrollWidth-1
+    }
+    const step=direction=>{
+      track.scrollBy({left:direction*track.clientWidth*.8,
+        behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+      // An instant move can reach the edge before the next scroll event.
+      update()
+    }
+    prev.onclick=()=>step(-1)
+    next.onclick=()=>step(1)
+    track.onscroll=update
+    if(offsets[i]!==undefined)track.scrollLeft=offsets[i]
+    const on=track.querySelector('[aria-pressed=true]')
+    if(on&&(on.offsetLeft<track.scrollLeft||on.offsetLeft+on.offsetWidth>track.scrollLeft+track.clientWidth)){
+      track.scrollLeft=on.offsetLeft-(track.clientWidth-on.offsetWidth)/2
+    }
+    update()
+  })
+}
 function effects(m){
   const second=editingSecond&&!m.frames.length
   const selectedId=second?m.secondEffect:m.effect
   const page=second?secondPage:effectPage
   const categories=['Standard',...groupNames]
   if(second)categories.push('Zeit')
-  const tabs='<div class="groupChoice">'+categories.map((name,i)=>{
-    const n=i-1
-    return textButton('effectPage:'+n,name,n===page?'active':'')
-  }).join('')+'</div>'
+  const tabs=effectBars(categories,'effectPage',page)
   const timing=page===groupNames.length
   const buttons=timing?LED.sequence:page>=0?LED.specials.slice(page*8,page*8+8):LED.effects
   const grid=m.frames.length>1?'':`<div class="effecthead">${tabs}</div>
@@ -449,7 +498,7 @@ function effects(m){
 function refreshEffects(){
   const offset=$('panel').scrollTop
   const focus=document.activeElement.matches(':focus-visible')?document.activeElement.dataset.a:null
-  render()
+  render(Array.from($('panel').querySelectorAll('.effectTrack'),row=>row.scrollLeft))
   $('panel').scrollTop=offset
   if(focus)$('editor').querySelector('[data-a="'+focus+'"]')?.focus({preventScroll:true})
 }
@@ -658,6 +707,7 @@ function help(){
   dialog('Luma verwenden',`<div id="guide">
     <h3>Dein erstes Motiv</h3>
     <p>Ersetze den Anzeigetext durch deinen Namen und wähle einen Effekt. Lange Texte laufen automatisch über das Schild.</p>
+    <p>Du möchtest nur den Jet sehen? Lass das Textfeld leer und wähle „Technik“ → „Überflug“. Effekte wie „Welle“ brauchen Text oder gezeichnete Pixel.</p>
     <p>Füge Unicode-Zeichen direkt ein oder wähle die Unicode-Katze im Smiley-Menü. Für zusätzliche Zeichen nutzt Luma die Schriften auf deinem Gerät. Prüfe die Vorschau, besonders bei Emojis.</p>
     <h3>Zeichnen und animieren</h3>
     <p>Wähle „Motiv hinzufügen“ und dann „Pixelmotiv“. Zeichne auf den LEDs. Ein Rechtsklick löscht Pixel. Dupliziere das Bild und verändere die Kopie für den nächsten Schritt.</p>
@@ -712,14 +762,15 @@ function lightInfo(){
 function openRemix(){
   dialog('Animation kombinieren',`<p class="mixName">${html(label(current()))}</p>
     <canvas id="remixPreview"></canvas>
-    <div class="groupChoice">${FX.groups.map(([name],i)=>textButton('mixPage:'+i,name,'')).join('')}</div>
+    ${effectBars(FX.groups.map(([name])=>name),'mixPage',0)}
     <div class="mixChoices"></div>
     <p class="message" id="remixInfo"></p>`,'saveRemix','Übernehmen')
+  layoutBars(modal)
   remixPage(0)
 }
 function remixPage(i){
   const choices=[...FX.groups[i][1],...LED.sequence]
-  modal.querySelectorAll('.groupChoice button').forEach((el,j)=>el.classList.toggle('active',i===j))
+  modal.querySelectorAll('.effectTrack button').forEach((el,j)=>el.setAttribute('aria-pressed',i===j))
   modal.querySelector('.mixChoices').innerHTML=choices.map(([id,name,icon])=>textButton('mix:'+id,ico(icon,17)+name,'es')).join('')
   changeRemix(choices[0][0])
 }
@@ -773,8 +824,9 @@ function startSend(){
     project.brightness!==level?'Vorschau '+project.brightness+' %, für das Schild gerundet.<br>':''
   const details=data.plans.map((p,i)=>{
     const m=p.m
-    const name=!m.frames.length&&m.name&&m.name!==m.text?m.name+' · '+m.text:label(m)
-    return `<div class="row transferItem"><span>${i+1} · <bdi>${html(name)}</bdi>${p.missing?' <strong class="red">Fehlende Zeichen werden zu „?“</strong>':''}</span><small>${p.frames.length>1?p.frames.length+' Bilder':p.fallback?'Laufschrift':(LED.effects.find(e=>e[0]===p.m.effect)?.[1]||'Standbild')}</small></div>`
+    const content=soloEffect(m)||(!m.frames.length&&m.text.trim()?m.text:'')
+    const name=m.name&&content&&m.name!==content?m.name+' · '+content:label(m)
+    return `<div class="row transferItem"><span>${i+1} · <bdi>${html(name)}</bdi>${p.missing?' <strong class="red">Fehlende Zeichen werden zu „?“</strong>':''}</span><small>${p.frames.length>1?p.frames.length+' Bilder':p.mode===0?'Laufschrift links':p.mode===1?'Laufschrift rechts':effectNames.get(p.m.effect)||'Standbild'}</small></div>`
   }).join('')
   dialog('Auf das Schild übertragen?',`<div class="usbTarget">${ico('usb',16)}<bdi>${html(usb.model)}</bdi> · USB verbunden</div>
     <p>Die Playlist ersetzt alle Motive auf dem Schild. Luma kann die bisherigen Motive nicht auslesen.</p>${details}
@@ -949,9 +1001,12 @@ function act(value,anchor){
       if(tab===arg&&!playlist)return
       playlist=false;controls()
       if(arg==='pixel'&&!m.frames.length){
-        if(!m.text.trim()){
-          checkpoint();m.frames=[LED.blank(project.w,project.h)];m.effect='frames';delete m.secondEffect;delete m.secondSpeed;view();return store()
+        if(!m.text.trim()&&!m.secondEffect){
+          checkpoint();m.frames=[LED.blank(project.w,project.h)]
+          if(m.effect==='still')m.effect='frames'
+          view();return store()
         }
+        if(!m.text.trim())return dialog('Effekte in Pixel umwandeln?','<p>Danach kannst du die Einzelbilder bearbeiten. Die beiden Effekte werden fest in die Bilder übernommen.</p>','convert','Umwandeln')
         const note=selected().sw>project.w?' Der lange Text wird auf die ersten '+project.w+' Spalten gekürzt.':''
         return dialog('Text in Pixel umwandeln?',`<p>Der Schriftzug lässt sich danach nur noch als Bild bearbeiten.${note}</p>`,'convert','Umwandeln')
       }
@@ -1067,7 +1122,11 @@ document.addEventListener('click',e=>{
   act(target.dataset.a,target)
   if(!menu.hidden&&e.detail===0)menu.querySelector('button')?.focus()
 })
-window.addEventListener('resize',()=>dismissMenu())
+window.addEventListener('resize',()=>{
+  dismissMenu()
+  layoutBars($('panel'))
+  if(modal.open)layoutBars(modal)
+})
 document.addEventListener('focusin',e=>{
   if(playlist&&e.target.matches('#text,#font,#speed,#secondSpeed,#blink,#border')){
     playlist=false;playing=false;controls()

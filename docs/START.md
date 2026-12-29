@@ -48,7 +48,7 @@ Wenn du nur ein GIF wolltest, bist du fertig. Die nächsten Schritte brauchst du
 
 ### Mit KI gestalten
 
-1. Stelle unter **Einstellungen** die Displaygröße ein. Wähle **Projektname → Mit KI gestalten … → Anleitung laden (.txt)**. Luma ergänzt die Anleitung um die gewählte Größe. Die Datei enthält keine persönlichen Motive.
+1. Stelle unter **Einstellungen** die Displaygröße ein. Klicke oben neben dem Sendeverlauf auf **Mit KI gestalten** (auf kleinen Bildschirmen **KI**) und dann auf **Anleitung laden (.txt)**. Luma ergänzt die Anleitung um die gewählte Größe. Die Datei enthält keine persönlichen Motive.
 2. Hänge `Luma-LLM.txt` an deine Nachricht in einem KI-Chat an. Schreib zum Beispiel „Zeige NIKA mit dem Effekt Laser und danach ein pulsierendes Herz. Erstelle mir eine .luma.json.“
 3. Lade die fertige `.luma.json` herunter. **Du bekommst nur Text?** Kopiere das vollständige JSON vom ersten `{` bis zum letzten `}`. Speichere es als reinen Text in UTF-8 mit dem Namen `Schild.luma.json`. Prüfe, dass der Editor kein `.txt` angehängt hat.
 4. Sichere deinen Entwurf mit **Kopie sichern**. Über **Projektname → Öffnen …** lädst du die neue `.luma.json`. Prüfe die Playlist mit **Abspielen**. Mit **Rückgängig** kommst du zum vorherigen Entwurf zurück.

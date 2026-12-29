@@ -263,8 +263,6 @@ kbd{font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--muted);pad
 .mixChoices{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:16px}
 .mixChoices .es{height:57px;gap:4px;font-size:12px}
 .toolbar .purple{color:var(--accent);background:#f5f2ff;border-color:#ddd5ff}
-.effecthead .groupChoice{padding:2px}
-.effecthead .groupChoice button{min-height:24px;font-size:12px}
 @media(min-width:1410px){.gallery{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:1020px){
   .filters{gap:7px}
@@ -272,11 +270,10 @@ kbd{font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--muted);pad
 }
 .sets{font-size:13px;font-weight:570;gap:6px;padding:0 10px;color:var(--accent);background:#f4f1ff}
 .sets:hover{background:#eae5ff}
+#aiButton{flex:none;min-height:36px;padding:0 12px}
 #modal:has(#mixSource){width:470px}
 #setPreview{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 18px;font-size:13px;font-weight:550;margin-bottom:15px}
 #setPreview canvas{display:block;width:100%;aspect-ratio:3;padding:10px;border-radius:10px;background:#121318;margin-bottom:6px}
-#modal:has(#remixPreview) .groupChoice{margin-top:12px}
-#modal:has(#remixPreview) .groupChoice button{flex:1}
 #modal .mixName{margin:4px 0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #remixPreview{display:block}
 .mixChoices{margin-top:10px}
@@ -314,7 +311,6 @@ kbd{font:11px -apple-system,BlinkMacSystemFont,sans-serif;color:var(--muted);pad
 #setPreview button[aria-pressed=true]{color:var(--accent);background:var(--soft)}
 #setPreview button[aria-pressed=true] svg{fill:#cabdff}
 #modal:has(#remixPreview){width:536px}
-#modal:has(#remixPreview) .groupChoice button{padding-inline:7px}
 #modal:has(#remixPreview) #remixPreview{aspect-ratio:4.15}
 #recent{padding:0 9px;min-height:30px;font-size:13px;font-weight:510;color:#626470}
 #recent:hover{color:var(--accent)}

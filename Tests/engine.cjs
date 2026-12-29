@@ -13,17 +13,24 @@ function dots(w, ...points) {
   for (const [x, y] of points) bits[y * w + x] = 1
   return bits.join('')
 }
-test('All 112 effects have documented keys, icons and distinct labels', () => {
+test('All 192 effects have documented keys, tips, icons and distinct labels', () => {
   const all=[...LED.effects,...LED.specials]
   const guide=require('node:fs').readFileSync(require.resolve('../Web/Luma-LLM.txt'),'utf8')
   const words=new Set(guide.match(/[a-zA-Z0-9-]+/g))
-  assert.equal(all.length,112)
-  for(const column of [0,1]) assert.equal(new Set(all.map(row=>row[column])).size,112)
+  assert.equal(all.length,192)
+  for(const column of [0,1]) assert.equal(new Set(all.map(row=>row[column])).size,all.length)
   for(const [id,,icon] of all){
     assert.ok(words.has(id),id+' missing from Luma-LLM.txt')
+    assert.ok(EffectTips[id]?.trim(),id+' has no tooltip')
     assert.doesNotMatch(ico(icon),/undefined/,id)
   }
+  const names=['Bewegung','Übergänge',...FX.groups.map(([name])=>name)]
+  const rows=guide.split('• Spezialeffekte')[1].split(/\r?\n\r?\n/)[0].split(/\r?\n/).slice(1)
+  assert.deepEqual(rows.map(row=>row.trim().split(/\s+/)),names.map((name,i)=>
+    [name,...LED.specials.slice(i*8,(i+1)*8).map(([id])=>id)]))
   for(const [,group] of FX.groups) assert.equal(group.length,8)
+  assert.equal(PlusFX.packs.length,10)
+  assert.deepEqual(FX.groups.slice(-10),PlusFX.packs.map(([name,pack])=>[name,pack.effects]))
 })
 
 for(const w of [44,48])test(w+' columns: themed effects on a name, still and animation match the pixel renderer',()=>{
@@ -125,7 +132,7 @@ for (const w of [44, 48]) {
     assert.ok(art.some(a => a.id === 'herz'))
     assert.equal(new Set(art.map(a => a.id)).size, art.length)
     const rendered = LED.specials.map(([effect]) => item({ text: 'Hallo!', effect, speed: 8 }))
-    assert.equal(rendered.length, 104)
+    assert.equal(rendered.length, 184)
     for (const m of [...art.map(LED.fromArt), ...rendered]) {
       const { bytes, plans: [p], issue } = compile(validate(project([m], w)), date)
       const label = m.name || m.effect
@@ -234,6 +241,28 @@ test('Project import rejects malformed layouts, slots and frames, normalizes opt
   assert.equal(fixed.items[0].text.length, 256)
   for (const m of [item({ text: '   ' }), item({ frames: [blank] })])
     assert.match(compile(project([item({ text: 'OK' }), m]), date).issue, /2.*leer/)
+})
+
+for (const w of [44,48]) test(w+' columns: validate the rendered effect even when its source is blank', () => {
+  const h=w/4,blank=LED.blank(w,h)
+  const render=opts=>compile(validate(project([item(opts)],w)),date)
+  const jet={effect:'tech-jet',speed:6}
+  const result=render({...jet,frames:[blank]})
+  const plan=result.plans[0]
+  assert.equal(result.issue,'')
+  assert.equal(plan.mode,5)
+  assert.equal(plan.frames.length,24)
+  assert.ok(!plan.frames[0].includes(1))
+  assert.ok(plan.frames.slice(1).some(f=>f.includes(1)))
+  assert.ok(result.bytes.slice(64+6*h).some(Boolean))
+  assert.deepEqual(render(jet).bytes,result.bytes)
+  assert.deepEqual(render({...jet,text:' '.repeat(64)}).bytes,result.bytes)
+  assert.equal(render({secondEffect:'tech-jet'}).issue,'')
+  assert.equal(render({border:true}).issue,'')
+  assert.equal(render({effect:'laser'}).issue,'')
+  for(const opts of [{effect:'wave'}, {effect:'left',blink:true}, {effect:'still',frames:[blank]},
+      {effect:'wave',secondEffect:'jump'}, {frames:[blank,blank]}])
+    assert.match(render(opts).issue,/leer/)
 })
 
 test('Calibration changes preview time only and survives a preferences round trip', () => {

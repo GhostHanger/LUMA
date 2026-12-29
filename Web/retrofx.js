@@ -74,7 +74,8 @@
             const u=floor(x/size)*size,v=floor(y/size)*size
             let lit=0
             for(let j=v;j<v+size;j++)for(let k=u;k<u+size;k++)lit+=get(k,j)
-            put(x,y,+(lit>=size*size*.24))
+            // Coarsen dense areas without erasing fine lines between blocks.
+            put(x,y,lit>=size*size*.24?1:get(x,y))
           }
         }
         break

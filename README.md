@@ -28,7 +28,7 @@ Du kannst sofort loslegen. Für den Editor brauchst du weder ein Konto noch ein 
 
 Du hast das Schild schon am Kabel? [Hier geht’s direkt zur USB-Anleitung.](docs/START.md#4-das-schild-verbinden)
 
-[![Luma mit dem Schriftzug 40C3 ♥, fünf Motiven in der Playlist und den Texteffekten](docs/editor.png)](https://ghosthanger.github.io/LUMA/#40c3)
+[![Luma mit dem Schriftzug 40C3 ♥, fünf Motiven in der Playlist und zwei Leisten für die Effektauswahl](docs/editor.png)](https://ghosthanger.github.io/LUMA/#40c3)
 
 *Genau dieses [Beispiel mit fünf Motiven](https://ghosthanger.github.io/LUMA/#40c3) kannst du selbst ausprobieren. Ändere die erste Zeile, lass die Matepause drin und schau dir die Playlist an. Mit **Rückgängig** kommst du zum vorherigen Entwurf zurück.*
 
@@ -37,6 +37,12 @@ Du hast das Schild schon am Kabel? [Hier geht’s direkt zur USB-Anleitung.](doc
 ### Dein Name, auch wenn er länger ist
 
 Mit der Schrift **Kompakt** und weniger Zeichenabstand passt mehr auf eine Zeile. Wenn du es lieber bewegt magst, wähle **Links** und stell das Tempo so ein, dass man den Namen beim Vorbeigehen lesen kann. Über **Zweiter Effekt** kannst du die Laufschrift zum Beispiel mit einer Welle kombinieren. Der Text bleibt editierbar.
+
+### Schneegestöber oder Warpflug?
+
+Unter dem Textfeld findest du zwei Leisten mit insgesamt 192 Effekten. Wähle zum Beispiel **Wetter → Schneegestöber** oder **Weltall → Warpflug**. Auf dem Handy kannst du in jeder Leiste einzeln zur Seite wischen. Eine fertige Animation bekommt über **Pixel-Editor → Remix** einen Effekt.
+
+**Nur der Jet, ohne Namen?** Lass das Textfeld leer und wähle **Technik → Überflug**. Den Jet kannst du so aufs Schild schicken oder als GIF speichern. Für die **Welle** brauchst du hingegen Text oder gezeichnete Pixel, die sich bewegen können.
 
 ### Eine Katze aus drei Zeichen
 
@@ -62,9 +68,9 @@ Für ein leeres Raster wählst du **Motiv hinzufügen → Pixelmotiv**. Direkt a
 
 ### Mit KI ein Projekt erstellen
 
-Wähle unter **Einstellungen** deine Displaygröße. Klicke dann auf **Projektname → Mit KI gestalten … → Anleitung laden (.txt)**. Die [Anleitung für den KI-Chat](Web/Luma-LLM.txt) erklärt das Dateiformat. Beim Download im Editor ergänzt Luma die Displaygröße. Dein Entwurf bleibt im Browser.
+Wähle unter **Einstellungen** deine Displaygröße. Klicke oben auf **Mit KI gestalten** und dann auf **Anleitung laden (.txt)**. Auf kleinen Bildschirmen heißt der Button **KI**. Die [Anleitung für den KI-Chat](Web/Luma-LLM.txt) erklärt das Dateiformat. Beim Download im Editor ergänzt Luma die Displaygröße. Dein Entwurf bleibt im Browser.
 
-![Mit KI gestalten im Projektmenü. Die Anleitung enthält die eingestellte Displaygröße.](docs/mit-ki-gestalten.png)
+![Der Dialog „Mit KI gestalten“. Die Anleitung enthält die eingestellte Displaygröße.](docs/mit-ki-gestalten.png)
 
 Hänge die Textdatei in einem KI-Chat an und beschreibe dein Motiv. Für selbst gezeichnete Animationen eignet sich ein Chat, der Code ausführen und Dateien erstellen kann.
 

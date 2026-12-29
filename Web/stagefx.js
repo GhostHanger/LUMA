@@ -16,6 +16,9 @@
     const aperture=unit(min(t*2.7,(1-t)*4))
     const pan=(w+14)*t-7
     const grace=1-(1-aperture)**2
+    // Pass through the original instead of jumping between opposite extremes.
+    const echoOffset=id==='neon-echo'?round(8*sin(a)**3):0
+    let hasEcho=false
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const v=get(x,y),u=x-cx,b=y-cy,dx=x-pan
       switch(id){
@@ -45,8 +48,9 @@
         case 'neon-echo':
           if(v){
             put(x,y)
-            const d=round(8*sin(a)**4)
-            if(d>0&&(x+2*y)%4===0)put(x+(cos(a)>0?d:-d),y)
+            // Keep the first point even for a sparse single-pixel drawing.
+            if(!hasEcho||(x+3*y)%4===0)put(x+echoOffset,y)
+            hasEcho=true
           }
           break
         case 'neon-ripple':{
@@ -66,7 +70,8 @@
           break
         }
         case 'cine-split':
-          if(v)put(x+(1-grace)*u*.65,y+((x<cx)!==(y<cy)?-1:1)*4*(1-grace))
+          // Translate each quadrant as one piece, preserving the letter strokes.
+          if(v)put(x+(x<cx?-1:1)*round((1-grace)*w*.18),y+(y<cy?-1:1)*round((1-grace)*3))
           break
         case 'cine-wave':{
           const d=unit((t*1.55-x/w)*3.2)
@@ -115,7 +120,6 @@
       }
     }
     if(id==='neon-ripple')for(const s of [-1,1])for(const y of [0,h-1])put(cx+s*t*(cx+1),y)
-    if(id==='cine-split')for(const s of [-1,1])put(cx+s*grace*cx,cy)
     return f
   }
   globalThis.NeonFX={frame,effects:[

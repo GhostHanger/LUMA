@@ -2,7 +2,7 @@
 // build.py replaces the local revision with a digest of all deployed assets.
 const scope = self.registration.scope
 const prefix = 'luma-web-' + scope + '-'
-const version = prefix + 'local-10'
+const version = prefix + 'local-14'
 const index = new URL('index.html',scope).href
 
 self.addEventListener('install', event => event.waitUntil((async () => {

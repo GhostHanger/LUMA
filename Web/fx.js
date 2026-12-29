@@ -11,7 +11,7 @@
   ]
   const packs=[['Gaming',GameFX],['Magie',MagicFX],['Party',PartyFX],['Technik',TechFX],
     ['Neon',NeonFX],['Kino',CinemaFX],['Dynamik',MotionFX],['Natur',NatureFX],
-    ['Reise',TravelFX],['Retro',RetroFX]]
+    ['Reise',TravelFX],['Retro',RetroFX],...PlusFX.packs]
   const groups=[['Extras',layers],...packs.map(([name,pack])=>[name,pack.effects])]
   const rendered=[...reveals,...groups.flatMap(([,effects])=>effects)]
   const engines=new Map(packs.flatMap(([,pack])=>pack.effects.map(([id])=>[id,pack.frame])))
@@ -24,6 +24,12 @@
     const f=new Uint8Array(w*h),cx=(w-1)/2,cy=(h-1)/2,r=t*PI*2
     const put=(x,y)=>{x=round(x);y=round(y);if(x>=0&&y>=0&&x<w&&y<h)f[y*w+x]=1}
     const reveal=unit(min(t/.55,(1-t)/.2)),progress=1-(1-reveal)**2
+    let top=h,bottom=-1,firstTile=1
+    if(effect==='water'||effect==='mosaic'||effect==='fall')for(let j=0;j<src.length;j++)if(+src[j]){
+      const y=floor(j/w)
+      top=min(top,y);bottom=max(bottom,y)
+      if(effect==='mosaic')firstTile=min(firstTile,hash(floor((j%w)/3)+floor(y/3)*31))
+    }
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const n=y*w+x
       if(!+src[n])continue
@@ -34,12 +40,12 @@
           put(x+q*w*(hash(n+101)-.5),y+q*h*(hash(n+87)-.5));break
         }
         case 'zip':{
-          const q=1-unit(reveal*1.65-(y/h)*.65)
-          put(x+(y%2?1:-1)*q*q*w,y);break
+          const q=1-unit(reveal*1.5-(y/h)*.5+.18)
+          put(x+(y%2?1:-1)*q*q*w*.46,y);break
         }
         case 'fall':{
           const q=unit(reveal*1.35-hash(floor(x/5))*.35)
-          put(x,y-h*cos(q*3.1*PI)*(1-q)**3);break
+          put(x,y-max(0,bottom-1)*cos(q*3.1*PI)*(1-q)**3);break
         }
         case 'whirl':{
           const a=(1-progress)*PI*1.7
@@ -48,13 +54,20 @@
         case 'diagonal':
           if(x+y<=reveal*(w+h))put(x,y)
           break
-        case 'roll':put(x,cycle(round(y+h*(1-progress)),h));break
-        case 'mosaic':if(hash(floor(x/3)+floor(y/3)*31)<reveal)put(x,y);break
+        case 'roll':{
+          const z=unit((t-.15)/.7)
+          put(x,cycle(y-round(h*z*z*(3-2*z)),h));break
+        }
+        case 'mosaic':
+          if(hash(floor(x/3)+floor(y/3)*31)<=firstTile+(1-firstTile)*reveal)put(x,y)
+          break
         case 'flipIn':put(cx+u*cos(PI*(1-progress)),y);break
         case 'water':{
-          const b=round(y*.68)
-          put(x,b)
-          if(y>=h*.44)put(x+sin(r+b*1.7)*1.5,h-1-round((y-h*.44)*.48))
+          // Keep the seven rows of the classic font intact above a dark waterline.
+          const surface=h-5,depth=bottom-top
+          const row=surface-round((bottom-y)*min(1,surface/max(1,depth)))
+          put(x,row)
+          if(surface-row<3)put(x+sin(r+row*1.7)*1.5,surface+2+(surface-row))
           break
         }
         case 'jelly':put(cx+u*(.89+.11*cos(r*2)),cy+v*(.98-.17*cos(r*2))+sin(r+u*.16));break
