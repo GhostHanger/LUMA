@@ -13,6 +13,7 @@ URL = "http://%s:%d/" % ADDRESS
 
 class LumaHandler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
+                      ".txt": "text/plain; charset=utf-8",
                       ".webmanifest": "application/manifest+json", ".js": "text/javascript"}
 
     def __init__(self, *args, **kwargs):
@@ -22,7 +23,7 @@ class LumaHandler(SimpleHTTPRequestHandler):
         target = Path(self.translate_path(self.path)).resolve()
         if target != WEB and (
             target.parent != WEB or not target.is_file()
-            or (target.name != "40C3.luma.json" and
+            or (target.name not in {"40C3.luma.json", "Luma-LLM.txt", "CHANGELOG.md"} and
                 target.suffix not in {".js", ".css", ".png", ".html", ".webmanifest"})
         ):
             return self.send_error(404)

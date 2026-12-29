@@ -13,22 +13,18 @@ const Transfers=(()=>{
         entries.push({time:entry.time,p})
       }catch{unreadable=true}
     }
-    $('recent').dataset.last=enabled&&entries.length?'Zuletzt aus diesem Browser gesendet · '+date(entries[0].time):'Sendeverlauf'
     if(modal.open&&$('logBody'))open()
   }
-  function connect(){
-    if(enabled&&entries.length&&!modal.open)toast($('recent').dataset.last)
-  }
   function open(){
-    const empty=unreadable?'Einträge im Verlauf sind nicht lesbar.':enabled?'Nach der nächsten erfolgreichen Übertragung findest du hier deine Playlist.':'Der Sendeverlauf ist ausgeschaltet.'
-    dialog('Sendeverlauf',`<p>Luma merkt sich bis zu zehn unterschiedliche Playlists in diesem Browser. Das Schild lässt sich nicht auslesen.</p>
+    const empty=unreadable?'Einträge im Verlauf sind nicht lesbar.':enabled?'Noch keine Playlists übertragen.':'Der Sendeverlauf ist ausgeschaltet.'
+    dialog('Sendeverlauf',`
       <div id="logBody">${entries.length?`<div class="logList">${entries.map(({p,time},i)=>
         textButton('logSelect:'+i,`<b>${html(p.title)}</b><small>${date(time)}</small>`,'')).join('')}</div>
         <div class="logPreview"><canvas id="logCanvas"></canvas><div id="logItems"></div></div>`:
         `<div class="logEmpty">${ico('history',26)}${empty}</div>`}</div>
       <div class="row">${toggle('remember','Lokal speichern',enabled)}
       ${entries.length||unreadable?textButton('clearHistory','Verlauf leeren …','plain red'):''}</div>
-      ${entries.length?'<p class="message">Laden ersetzt den Entwurf im Browser. Mit „Rückgängig“ kommst du zurück.</p>':''}`,
+      ${entries.length?'<p class="message">Laden ersetzt deinen aktuellen Entwurf.</p>':''}`,
       entries.length?'logLoad':'','Als Entwurf laden')
     $('remember').onchange=e=>tell('keepLog',{enabled:e.target.checked})
     if(entries.length)select(0)
@@ -69,5 +65,5 @@ const Transfers=(()=>{
     choose(0)
     store()
   }
-  return {load,open,select,restore,paint,connect,get enabled(){return enabled}}
+  return {load,open,select,restore,paint,get enabled(){return enabled}}
 })()

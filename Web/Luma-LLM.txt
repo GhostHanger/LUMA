@@ -1,0 +1,147 @@
+Luma Web – erstelle eine importierbare Projektdatei
+
+Setze den Wunsch aus dem Chat als ein vollständiges Projekt für das einfarbige
+LED-Namensschild um. Fehlt der Wunsch, frage kurz nach Text, Motiv oder Szene.
+Die Beispiele zeigen das Format. Ersetze ihre Inhalte durch den Wunsch.
+
+Ausgabe
+
+• Erzeuge genau eine Datei mit der Endung .luma.json und biete sie zum
+  Download an. Die Datei enthält nur ein JSON-Objekt in UTF-8, höchstens
+  1.048.576 Byte. Keine Kommentare, Platzhalter, Markdown-Zäune oder Skripte.
+• Falls du keine Datei anhängen kannst, antworte ausschließlich mit dem
+  vollständigen JSON-Objekt. Die Antwort muss direkt als .luma.json speicherbar sein.
+• Wenn du Code ausführen kannst, verwende einen JSON-Serializer, lies das
+  Ergebnis wieder ein und prüfe es vor der Ausgabe. Gib nur das Ergebnis aus.
+
+Vollständiges Beispiel mit zwei editierbaren Textmotiven
+
+```json
+{
+  "version": 1,
+  "title": "Moin mit Herz",
+  "w": 44,
+  "h": 11,
+  "color": "Türkis",
+  "brightness": 100,
+  "items": [
+    {
+      "name": "Gruß", "text": "MOIN", "frames": [],
+      "font": "classic", "spacing": 1, "bold": false,
+      "effect": "wave", "speed": 6, "blink": false, "border": false
+    },
+    {
+      "name": "Herzschlag", "text": "♥", "frames": [],
+      "font": "classic", "spacing": 1, "bold": false,
+      "effect": "pulse", "speed": 6, "blink": false, "border": false
+    }
+  ]
+}
+```
+
+Projektregeln
+
+• version ist die Zahl 1. Erlaubt sind nur w=44 mit h=11 oder w=48 mit h=12.
+  Verwende die Größe aus dem Chat, sonst die oben angegebene Displaygröße.
+  Fehlen beide Angaben, nimm 44 × 11. Alle Motive haben dieselbe Größe.
+• items enthält 1 bis 8 Motive in Abspielreihenfolge. Jedes Motiv braucht
+  name und text als Zeichenketten sowie frames als Array, auch wenn sie leer sind.
+  title und name haben jeweils höchstens 60 Zeichen. name ist der Listenname.
+  Nur text oder die Pixel in frames erscheinen auf dem Schild.
+• color gilt für Vorschau und GIF. Wähle Grün, Rot, Blau, Weiß, Orange, Gelb,
+  Pink, Türkis oder Violett. brightness gilt für das ganze Projekt. Bevorzuge
+  die Schildstufen 25, 50, 75 oder 100. Ohne Vorgabe nimm Grün und 100.
+• speed ist eine ganze Zahl von 1 (langsam) bis 8 (schnell). blink und border
+  schalten Blinken und Laufrahmen ein. Verwende echte JSON-Wahrheitswerte.
+
+Text und Effekte
+
+• Halte Schriftzüge editierbar. Setze frames auf [] und text auf eine sichtbare
+  Zeile mit höchstens 256 Zeichen. Nutze lateinische Buchstaben, Umlaute, ß,
+  Ziffern und unterstützte Symbole wie ♥ ♡ ★ ☆ ☺ ⚡ ♪ ♫ ✓ ✦ → ← ↑ ↓ ◆ ☀ ● ∞
+  ☾ ✈ ☕. Unbekannte Emojis können als Fragezeichen erscheinen.
+• font ist classic (klassisch), tiny (kompakt), tall (hoch) oder slant (kursiv).
+  spacing ist eine ganze Zahl von 1 bis 4, bold ist true oder false.
+• Wähle pro Motiv einen effect. Schreibe die Kennung exakt wie unten.
+  Grundeffekte sind still (Standbild), left, right, up, down, snow, curtain
+  und laser. Nimm left für Laufschrift nach links und right für die umgekehrte
+  Richtung. Bei anderen Effekten laufen zu breite Texte nach links. Für kurze Namen
+  eignen sich classic, spacing 1 und bold false.
+• Spezialeffekte für kurze Texte, nach Themen gruppiert
+  Bewegung    wave jump glitch type pulse rain scan split
+  Übergänge   assemble zip fall whirl diagonal roll mosaic flipIn
+  Extras      orbit sparks wind water jelly stars shake marquee
+  Spiele      xp lock portal life level crt paddle boost
+  Magie       magic-broom magic-hat magic-wand magic-motes magic-moon magic-runes magic-flame magic-frost
+  Party       partyfx-fireworks partyfx-confetti partyfx-notes partyfx-footlights partyfx-equalizer partyfx-balloons partyfx-disco partyfx-crowd
+  Technik     tech-radar tech-sonar tech-camo tech-jet tech-chute tech-radio tech-rope tech-track
+  Neon        neon-bolt neon-halo neon-comets neon-grid neon-trace neon-helix neon-echo neon-ripple
+  Kino        cine-iris cine-slat cine-split cine-wave cine-curtain cine-lens cine-strip cine-fold
+  Dynamik     move-prism move-tear move-press move-eraser move-spring move-hover move-beat move-stitch
+  Natur       nature-bubbles nature-birds nature-leaves nature-surf nature-seeds nature-bloom nature-aurora nature-rain
+  Reise       trip-train trip-cable trip-tunnel trip-compass trip-sail trip-road trip-palm trip-stamp
+  Retro       retro-flap retro-tube retro-tape retro-print retro-blocks retro-vinyl retro-card retro-slide
+
+Eigene Pixelbilder und Filme
+
+• Setze text auf "" und frames auf ein Array von Zeichenketten. Ein Bild
+  bekommt effect "still", eine Bildfolge effect "frames". Für eine Animation
+  gehören alle Bilder der Szene in EIN Motiv. speed 6 entspricht in der
+  Vorschau etwa 9 Bildern pro Sekunde, 7 etwa 15, 8 etwa 30.
+• Ein Bild ist EINE Zeichenkette aus genau 484 (44 × 11) oder 576 (48 × 12)
+  Nullen und Einsen. 0 bedeutet aus, 1 bedeutet an. Beginne links oben,
+  lies jede Zeile von links nach rechts und füge alle Zeilen ohne Trennzeichen
+  von oben nach unten zusammen. Der Index ist y*w+x, beginnend bei 0.
+  Behalte führende Nullen. Keine Zeilenarrays, Bild-URLs, Base64 oder Vorlagen-IDs.
+• Erzeuge die Bits per Code. Zeichne klare Silhouetten und prüfe den Übergang
+  vom letzten zum ersten Bild. Kannst du die Länge nicht zuverlässig prüfen,
+  nutze passende Textsymbole und eingebaute Effekte, soweit sie zum Wunsch passen.
+
+Ausführbares Python-Beispiel für eine Sternschnuppe. Passe Größe, Zeichnung,
+Bewegung und Playlist an. Der Python-Code dient nur zur Dateierstellung.
+
+```python
+import json
+from pathlib import Path
+
+w, h = 44, 11
+
+def bild(punkte):
+    bits = ["0"] * (w * h)
+    for x, y in punkte:
+        if 0 <= x < w and 0 <= y < h:
+            bits[y * w + x] = "1"
+    return "".join(bits)
+
+frames = []
+for t in range(w):
+    x, y = t, h // 2
+    punkte = {(3, 2), (14, h-2), (26, 1), (w-6, h-3)}
+    for dx, dy in [(0,0), (1,0), (2,0), (0,1), (0,-1), (0,2), (0,-2),
+                   (-1,0), (-2,0), (-3,0), (-5,0), (-8,0)]:
+        punkte.add(((x + dx) % w, y + dy))
+    frames.append(bild(punkte))
+
+motiv = dict(name="Sternschnuppe", text="", frames=frames, font="classic",
+             spacing=1, bold=False, effect="frames", speed=7, blink=False, border=False)
+projekt = dict(version=1, title="Sternflug", w=w, h=h, color="Blau",
+               brightness=100, items=[motiv])
+assert (w, h) in [(44, 11), (48, 12)]
+assert all(len(f) == w*h and set(f) <= {"0", "1"} for f in frames)
+assert 1 < len(set(frames)) and 64 + 6*h*len(frames) <= 8192
+daten = json.dumps(projekt, ensure_ascii=False).encode("utf-8")
+assert len(daten) <= 1048576 and json.loads(daten) == projekt
+Path("Sternflug.luma.json").write_bytes(daten)
+```
+
+Letzte Prüfung für die gesamte Playlist
+
+• Prüfe jedes Motiv auf sichtbaren Inhalt. Bei einer Animation müssen sich
+  mindestens zwei Bilder unterscheiden. Prüfe jede Bildlänge einzeln.
+• Das Schild hat 8.192 Byte einschließlich 64 Byte Kopf. Ein Pixelbild kostet
+  66 bzw. 72 Byte. Ohne Text passen insgesamt 123 bzw. 112 Bilder auf das Schild.
+  Rechne bei einem Grundeffekt vorsichtig mit einem Bild je angefangene drei
+  Textzeichen und bei einem Spezialeffekt für kurzen Text mit 26 Bildern. Kürze bei
+  Platzmangel zuerst Bildfolgen oder wähle einen Grundeffekt.
+• Gib das vollständige Projekt als .luma.json aus. Luma Web öffnet diese Datei
+  über den Projektnamen und „Öffnen …“.

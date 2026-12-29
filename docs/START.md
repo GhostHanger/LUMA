@@ -38,6 +38,15 @@ Nur der Nick soll aufs Schild? Wähle oben den **Projektnamen → Neues Projekt 
 
 Wenn du nur ein GIF wolltest, bist du fertig. Die nächsten Schritte brauchst du für ein echtes Schild.
 
+### Mit KI gestalten
+
+1. Stelle unter **Einstellungen** die Displaygröße ein. Wähle **Projektname → Mit KI gestalten … → Anleitung laden (.txt)**. Luma ergänzt die Anleitung um die gewählte Größe. Die Datei enthält keine persönlichen Motive.
+2. Hänge `Luma-LLM.txt` an deine Nachricht in einem KI-Chat an. Schreib zum Beispiel „Zeige NIKA mit dem Effekt Laser und danach ein pulsierendes Herz. Erstelle mir eine .luma.json.“
+3. Lade die fertige `.luma.json` herunter. **Du bekommst nur Text?** Kopiere das vollständige JSON vom ersten `{` bis zum letzten `}`. Speichere es als reinen Text in UTF-8 mit dem Namen `Schild.luma.json`. Prüfe, dass der Editor kein `.txt` angehängt hat.
+4. Sichere deinen Entwurf mit **Kopie sichern**. Über **Projektname → Öffnen …** lädst du die neue `.luma.json`. Prüfe die Playlist mit **Abspielen**. Mit **Rückgängig** kommst du zum vorherigen Entwurf zurück.
+
+**Luma meldet ein ungültiges Projekt?** Bitte den Chat, das JSON erneut einzulesen und jede Bildlänge per Code zu prüfen. Bei 44 × 11 LEDs braucht jedes Bild genau 484 Nullen oder Einsen, bei 48 × 12 sind es 576. Für Text und integrierte Effekte bleibt `frames` ein leeres Array.
+
 ## 4. Das Schild verbinden
 
 Schließe **ein** Schild über ein USB-Datenkabel an. Wenn du eine andere LED-App offen hast, schließe sie vorher.
@@ -45,7 +54,7 @@ Schließe **ein** Schild über ein USB-Datenkabel an. Wenn du eine andere LED-Ap
 1. Klicke oben auf **USB verbinden** oder **Übertragen**.
 2. Klicke auf **USB-Schild auswählen**. Im Gerätefenster des Browsers wählst du dein Schild, zum Beispiel **CH583**, und erlaubst den Zugriff.
 3. Stelle die **Displaygröße** ein. Zähle im Zweifel die LED-Reihen. 11 Reihen gehören zu 44 × 11, 12 Reihen zu 48 × 12. Der Modellname allein verrät das Format nicht.
-4. Klicke auf **Playlist prüfen**. Steht bereits **USB verbunden** im Editor, findest du die Displaygröße unter **Einstellungen**. Mit **Übertragen** gelangst du anschließend zur Prüfung.
+4. Klicke auf **Playlist prüfen**. Steht bereits **USB verbunden** im Editor, klick darauf und prüfe die Displaygröße. Mit **Übertragen** gelangst du direkt zur Zusammenfassung.
 
 ![Verbindungsdialog mit der Schaltfläche USB-Schild auswählen und der Displaygröße 44 × 11 LEDs](usb-verbinden.png)
 
@@ -54,9 +63,9 @@ Schließe **ein** Schild über ein USB-Datenkabel an. Wenn du eine andere LED-Ap
 > [!WARNING]
 > Die letzte Bestätigung überschreibt **alle Motive auf dem Schild**. Luma kann den bisherigen Inhalt nicht auslesen. Wenn du ihn noch brauchst und keine Projektkopie hast, brich hier ab.
 
-Prüfe Modell, Größe, Helligkeit und die Liste der Motive. Beim Test unten stand nur **LUMA** auf der Liste. Für das komplette 40C3-Beispiel sollten hier fünf Motive stehen.
+Prüfe Modell, Größe, Helligkeit und die Liste der Motive. Das Beispiel unten zeigt nur den Text **LUMA**. Für das komplette 40C3-Beispiel sollten hier fünf Motive stehen.
 
-![Prüfung vor dem echten Test mit einem CH583. Genau ein Standbild namens LUMA ist zum Schreiben ausgewählt.](usb-pruefen.png)
+![Beispiel für die Prüfung mit einem CH583. Genau ein Standbild namens LUMA ist zum Schreiben ausgewählt.](usb-pruefen.png)
 
 Bestätige die angezeigte Anzahl der Motive. Lass das Kabel angeschlossen und den Tab im Vordergrund, bis **Per USB übertragen** erscheint. Ziehe dann das Kabel ab. Falls nur ein Motiv läuft, schalte mit der Taste am Schild bis zur Anzeige **M1–8** weiter.
 
@@ -66,13 +75,23 @@ Bestätige die angezeigte Anzahl der Motive. Lass das Kabel angeschlossen und de
 | --- | --- |
 | „USB nicht verfügbar“ | Öffne den Link direkt in Chrome oder Edge am Computer. Für einen eigenen Webserver brauchst du HTTPS oder den lokalen Starter. |
 | „USB-Zugriff gesperrt“ | Öffne Luma direkt im Browser und prüfe in den Websiteberechtigungen, ob HID-Geräte blockiert sind. |
-| Das Schild lädt, die Liste bleibt leer | Probiere ein Kabel, mit dem du schon einmal Daten übertragen hast. Schließe es ohne Hub an und öffne die Geräteauswahl erneut. |
+| Das Schild lädt, die Liste bleibt leer | Probiere ein Kabel, mit dem du schon einmal Daten übertragen hast. Schließe das Schild direkt am Computer an und öffne die Geräteauswahl erneut. |
 | Das Gerät ist in der Liste, lässt sich aber nicht öffnen | Schließe andere LED-Apps und Tabs. Unter Linux prüfe die [Geräteberechtigungen für WebHID](https://developer.chrome.com/docs/capabilities/hid). |
 | Die Schrift läuft, obwohl „Standbild“ ausgewählt ist | Der Text ist zu breit. Wähle **Kompakt**, verringere den Zeichenabstand oder kürze den Text. |
 | Die Speicheranzeige ist rot | Entferne ein Motiv oder kürze eine Animation im Pixel-Editor. Auf das Schild passen insgesamt 8.192 Byte. |
 | Der runde Abspielknopf ist ausgegraut | Ein Standbild bewegt sich nicht. Für die ganze Playlist nimm **Abspielen** neben der Motivanzahl. |
 
 Wenn du weitere Hilfe brauchst, [öffne einen Gerätebericht](https://github.com/GhostHanger/LUMA/issues/new?template=geraet.yml). Modell, LED-Größe, Betriebssystem und Browserversion helfen am meisten.
+
+## Luma aktualisieren
+
+Die Versionsnummer findest du oben neben **Luma**. Klick darauf, um die Änderungen zu lesen.
+
+![Der kurze Update-Hinweis mit „Später“ und „Jetzt aktualisieren“](update.png)
+
+**Später** blendet den Hinweis aus. Über **Versionsnummer → Update anzeigen** holst du ihn zurück. Mit **Jetzt aktualisieren** lädt nur dieser Tab neu. Dein im Browser gespeicherter Entwurf wird wieder geöffnet. Falls ein anderer Tab inzwischen etwas anderes gespeichert hat, kannst du zuerst eine Kopie herunterladen.
+
+Siehst du noch keine Versionsnummer? Öffne Luma online, warte kurz und schließe alle Luma-Tabs und App-Fenster. Öffne Luma danach erneut. So übernimmt auch eine ältere Offline-Kopie die erste Version mit Update-Hinweis.
 
 ## Ohne Internet starten
 

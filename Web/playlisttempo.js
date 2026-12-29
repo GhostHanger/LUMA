@@ -17,7 +17,7 @@ const PlaylistTempo = (() => {
       <label for="tempoOffset">Tempo</label>
       <input type="range" id="tempoOffset" min="${min}" max="${max}" step="1" value="0">
       <output for="tempoOffset" id="tempoChange"></output>
-      <button id="tempoReset" class="icon" aria-label="Ursprüngliches Tempo wiederherstellen" title="Ursprüngliches Tempo wiederherstellen">${ico('undo',16)}</button>
+      <button id="tempoReset" class="icon" aria-label="Ursprüngliches Tempo wiederherstellen">${ico('undo',16)}</button>
     </div>`
     const slider=$('tempoOffset'),reset=$('tempoReset')
     slider.disabled=!speeds.length
@@ -48,7 +48,7 @@ const PlaylistTempo = (() => {
   const seconds=ms=>(ms/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' s'
   function open(){
     if(!data.plans.some(p=>p.group))return
-    dialog('Playlist-Tempo',`<p>Mit dem Regler machst du alle Bewegungen schneller oder langsamer. Standbilder bleiben unverändert.</p>
+    dialog('Playlist-Tempo',`
       <div id="draftTempo"></div>
       <div id="tempoScenes"></div>
       <div class="space"><strong>Ein Durchlauf</strong><strong id="tempoDuration" aria-live="polite"></strong></div>

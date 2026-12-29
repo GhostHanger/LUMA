@@ -17,11 +17,11 @@ const Calibration = (() => {
       <div class="row"><label for="ratio">Eine Runde</label><strong id="cycleTime"></strong></div>
       <input id="ratio" aria-label="Vorschaugeschwindigkeit" type="range" min="-1000" max="903" step="1">
       <div class="space dim"><span>Langsamer</span><span id="ratioLabel"></span><span>Schneller</span></div>
-      <p class="message">Spiele dasselbe Motiv auf dem Schild einzeln ab. Tippe bei jeder Wiederholung auf „Runde“. Nach drei oder mehr Runden ist der Vergleich genauer.</p>
+      <p class="message">Tippe bei jedem Neustart des Motivs auf dem Schild auf „Runde“.</p>
       <div class="row"><button id="tap" data-a="tap" class="secondary">${ico('watch',16)} Runde <kbd>Leertaste</kbd></button>
         <span class="dim" id="measurement">Bereit</span>${button('resetSync','undo','Schätzung wiederherstellen')}</div>
       <div class="row">${toggle('allRates','Für alle Stufen dieser Gruppe',false)}</div>
-      <div class="message syncNote">Nur die Vorschau in diesem Browser ändert sich. Die Tempostufe auf dem Schild bleibt gleich.</div>`,'saveSync','Übernehmen')
+      <div class="message syncNote">Gilt nur für die Vorschau.</div>`,'saveSync','Übernehmen')
     $('ratio').oninput=e=>{
       session.taps=[]
       $('measurement').textContent='Manuell'
@@ -75,10 +75,9 @@ const Calibration = (() => {
     const {p,factor}=session
     const phase=elapsed/p.duration
     Tempo.set(p.group,p.outputSpeed,factor,$('allRates').checked)
-    savePreferences()
+    if(!savePreferences())return
     modal.close();update()
     elapsed=phase*selected().duration
-    toast('Vorschautempo in diesem Browser gesichert.')
   }
   return {status,open,tap,reset,paint,save}
 })()

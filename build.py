@@ -10,12 +10,13 @@ from zipfile import ZipFile, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "Web"
 SITE = ROOT / ".build" / "site"
+PROJECT_FILES = {"40C3.luma.json", "Luma-LLM.txt", "CHANGELOG.md"}
 
 
 class Assets(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.files = {"index.html", "sw.js", "40C3.luma.json"}
+        self.files = {"index.html", "sw.js", *PROJECT_FILES}
 
     def handle_starttag(self, tag, attrs):
         if tag in {"link", "script"}:
@@ -29,12 +30,22 @@ def collect():
     assets.files.update(icon["src"] for icon in manifest["icons"])
     files = {}
     for name in sorted(assets.files):
-        if name != "40C3.luma.json" and not re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:js|css|html|png|webmanifest)", name):
+        if name not in PROJECT_FILES and not re.fullmatch(r"[a-zA-Z0-9_-]+\.(?:js|css|html|png|webmanifest)", name):
             raise ValueError(f"Unerwarteter Dateiname im Editor: {name}")
         path = WEB / name
         if path.is_symlink() or not path.is_file():
             raise ValueError(f"Datei fehlt oder ist ein Link: {name}")
         files[name] = path.read_bytes()
+        if name == "Luma-LLM.txt":
+            files[name].decode("utf-8")
+        if name == "CHANGELOG.md":
+            notes = files[name].decode("utf-8")
+            releases = re.findall(r"^## (.+)$", notes, re.MULTILINE)
+            if not releases or any(not re.fullmatch(r"\d+\.\d+\.\d+", v) for v in releases):
+                raise ValueError("Versionsnummer im Changelog fehlt oder ist ungültig")
+            numbers = [tuple(map(int, v.split("."))) for v in releases]
+            if numbers != sorted(set(numbers), reverse=True):
+                raise ValueError("Im Changelog muss die neueste Version zuerst stehen")
     # Distribute the repository license alongside the JavaScript when present.
     notice = ROOT / "LICENSE"
     if notice.is_file() and not notice.is_symlink():

@@ -88,12 +88,13 @@
 <script defer src="gif-encoder.js"></script>
 <script defer src="browser-files.js"></script>
 <script defer src="badge-hid.js"></script>
+<script defer src="updates.js"></script>
 <script defer src="app.js"></script>
 <script defer src="tips.js"></script>
 </head>
 <body>
 <aside>
-  <div class="brand"><div id="mark"></div>Luma</div>
+  <div class="brand"><div id="mark"></div>Luma<button id="version" data-a="changelog" aria-haspopup="dialog" hidden></button></div>
   <button data-a="sets" id="setLibrary" aria-haspopup="dialog" aria-label="Fertige Playlists"></button>
   <div class="section"><h2>Playlist</h2><span id="counter"></span><button data-a="playAll" id="playAll" aria-label="Playlist abspielen"></button></div>
   <div id="rail"><div id="items"></div><button id="add" data-a="add"></button></div>
@@ -145,6 +146,13 @@
   </section>
 </main>
 <div id="menu" hidden></div>
+<div id="updateNotice" role="region" aria-label="Update" hidden>
+  <strong id="updateText" role="status"></strong>
+  <div class="actions">
+    <button class="plain" data-a="updateLater">Später</button>
+    <button class="primary" data-a="updateNow">Jetzt aktualisieren</button>
+  </div>
+</div>
 <dialog id="modal" aria-labelledby="dialogTitle"></dialog>
 <div id="toast" role="status" hidden></div>
 </body>

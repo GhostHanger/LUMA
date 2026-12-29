@@ -31,10 +31,16 @@ LUMA_SITE_DIR=.build/site python3 -B Tests/browser.py
 
 Der letzte Befehl prüft unter anderem die erzeugte Website im Unterverzeichnis `/LUMA/`, den Offline-Start und das 40C3-Beispiel. Ohne `LUMA_SITE_DIR` verwendet dieser Test die Dateien aus `Web/`.
 
+## Eine neue Version vorbereiten
+
+Schreibe den neuesten Eintrag oben in [Web/CHANGELOG.md](Web/CHANGELOG.md) unter die Hauptüberschrift. Die erste Versionsüberschrift bestimmt die angezeigte Web-Version. Verwende das Format `## 1.0.1` und je Änderung eine Zeile wie `- Vorschau · Ein kurzer Satz zur Änderung.` Die Nummern müssen von oben nach unten absteigen. Die Formatversion in Projektdateien bleibt davon unabhängig.
+
+Der Build gibt jeder Änderung an der Website eine eigene Offline-Version. Wenn du zwischen zwei Veröffentlichungen nur den Code änderst, erscheint der Hinweis ohne neue Versionsnummer. Der Browsertest simuliert zwei Veröffentlichungen und prüft das Update mit zwei offenen Tabs.
+
 ## Website bereitstellen
 
 In **Settings → Pages → Build and deployment → Source** wählst du einmalig **GitHub Actions**. Der [Workflow](.github/workflows/pages.yml) testet Pushes und Pull Requests. Nach erfolgreichen Tests veröffentlicht er bei einem Push auf den Standardbranch nur die fertige Website. Bei Bedarf lässt sich der Workflow **Luma Web** über **Actions → Run workflow** erneut starten. Die Zieladresse steht im Deployment. Siehe [GitHubs Anleitung](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages).
 
-Für eigenes Hosting erstellt `python3 build.py --zip` die Website in `.build/site/` und zusätzlich `Luma-Web.zip`. Stelle den entpackten Inhalt einschließlich der Lizenz auf einem HTTPS-Webserver bereit. Der Build vergibt für jede Änderung an den Webdateien eine neue Offline-Version. Schließe nach einer Aktualisierung alle Luma-Tabs und öffne die Seite erneut. Bei lokaler Entwicklung ohne Build kannst du die Service-Worker-Registrierung in den Browser-Entwicklertools deaktivieren.
+Für eigenes Hosting erstellt `python3 build.py --zip` die Website in `.build/site/` und zusätzlich `Luma-Web.zip`. Stelle den entpackten Inhalt einschließlich der Lizenz auf einem HTTPS-Webserver bereit. Bei lokaler Entwicklung ohne Build kannst du die Service-Worker-Registrierung in den Browser-Entwicklertools deaktivieren.
 
 Bitte bringe nur Inhalte ein, die du unter der [GNU GPLv3](LICENSE) weitergeben darfst.

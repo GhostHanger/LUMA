@@ -92,7 +92,7 @@ const SetGallery=(()=>{
             <button id="watchSet" class="secondary">${ico('play',16)}Als Film ansehen</button>
             ${textButton('loadSet','Als Entwurf laden','primary')}
           </div>
-          <p>Ersetzt deinen Entwurf. Mit „Rückgängig“ holst du ihn zurück.</p>
+          <p>Laden ersetzt deinen aktuellen Entwurf.</p>
         </div>
       </section>
       <div id="setFilters" class="filters">
@@ -265,7 +265,7 @@ const SetGallery=(()=>{
   }
   function compileSet(items){
     const p=preview
-    const {size,issue,plans}=LED.compile(BadgeLight.output({...project,items},advancedLight))
+    const {issue,plans}=LED.compile(BadgeLight.output({...project,items},advancedLight))
     // Preserve the current frame and pause state across changes in duration.
     const track=timeline(plans)
     if(p.plans){
@@ -276,9 +276,7 @@ const SetGallery=(()=>{
     p.items=items
     p.plans=plans
     Object.assign(p,track)
-    $('setInfo').textContent=issue||items.length+' Motive · '+seconds(p.duration)+' s · '+
-      (size/1024).toLocaleString('de-DE',{maximumFractionDigits:1})+' / 8 KB'+
-      (p.choice.source[0]==='neujahr-countdown'?' · Countdown als Schleife':'')
+    $('setInfo').textContent=issue||items.length+' Motive · '+seconds(p.duration)+' s'
     modal.querySelector('[data-a=loadSet]').disabled=!!issue
   }
   function expand(wide){

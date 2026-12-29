@@ -12,10 +12,11 @@ Mit Luma gestaltest du ein LED-Namensschild direkt im Browser. Zwischen deinem N
   <strong><a href="https://ghosthanger.github.io/LUMA/">Luma öffnen</a></strong> ·
   <a href="https://ghosthanger.github.io/LUMA/#40c3">40C3-Beispiel laden</a> ·
   <a href="docs/START.md">Anleitung mit Bildern</a> ·
+  <a href="Web/CHANGELOG.md">Changelog</a> ·
   <a href="docs/english.md">English</a>
 </p>
 
-## How to start
+## Erste Schritte
 
 Du kannst sofort loslegen. Für den Editor brauchst du weder ein Konto noch ein Schild.
 
@@ -51,6 +52,18 @@ Für ein leeres Raster wählst du **Motiv hinzufügen → Pixelmotiv**. Direkt a
 
 ![Pixel-Editor im Dunkelmodus. Bild 6 von 14 zeigt ein pinkes Herz mit funkelnden Lichtpunkten.](docs/pixel-editor.png)
 
+### Mit KI ein Projekt erstellen
+
+Wähle unter **Einstellungen** deine Displaygröße. Klicke dann auf **Projektname → Mit KI gestalten … → Anleitung laden (.txt)**. Die [Anleitung für den KI-Chat](Web/Luma-LLM.txt) erklärt das Dateiformat. Beim Download im Editor ergänzt Luma die Displaygröße. Dein Entwurf bleibt im Browser.
+
+![Mit KI gestalten im Projektmenü. Die Anleitung enthält die eingestellte Displaygröße.](docs/mit-ki-gestalten.png)
+
+Hänge die Textdatei in einem KI-Chat an und beschreibe dein Motiv. Für selbst gezeichnete Animationen eignet sich ein Chat, der Code ausführen und Dateien erstellen kann.
+
+> Zeige zuerst MIKA mit einer Welle. Lass danach eine kleine Rakete durch einen Sternenhimmel fliegen. Gib mir das Projekt als .luma.json.
+
+Sichere deinen bisherigen Entwurf über **Kopie sichern**. Lade die fertige `.luma.json` über **Projektname → Öffnen …** und prüfe sie mit **Abspielen**. [Was tun, wenn der Chat nur Text liefert?](docs/START.md#mit-ki-gestalten)
+
 ### Ein Hochhaus am Schlüsselband
 
 Unter **Fertige Playlists** stehen 119 Playlists zur Auswahl, darunter 41 Kurzfilme. Einer davon heißt **Blinkenlights im Taschenformat**. In vier Szenen schrumpft das Hochhaus vom Alexanderplatz auf die Größe eines Namensschilds.
@@ -65,7 +78,7 @@ Wähle das Thema **40C3** und klick auf **Als Film ansehen**. Erst **Als Entwurf
 > Die letzte Bestätigung ersetzt **alle Motive auf dem Schild**. Luma kann die alten Motive nicht auslesen. Die Projektkopie enthält nur den aktuellen Entwurf aus dem Editor.
 
 1. Öffne Luma in **Chrome oder Edge am Computer**. Schließe ein einzelnes Schild mit einem USB-Datenkabel an.
-2. Wähle **USB verbinden → USB-Schild auswählen** und erlaube dem Browser Zugriff. Bei **USB verbunden** kannst du direkt die Einstellungen prüfen.
+2. Wähle **USB verbinden → USB-Schild auswählen** und erlaube dem Browser Zugriff. Steht dort schon **USB verbunden**, klick darauf und prüfe die Displaygröße.
 3. Wähle **44 × 11** oder **48 × 12** LEDs. Die USB-Kennung verrät die Größe nicht.
 4. Über **Playlist prüfen** oder **Übertragen** siehst du die Zusammenfassung. Prüfe Modell, Größe und Motive, bevor du bestätigst.
 5. Lass den Tab im Vordergrund und das Kabel eingesteckt, bis **Per USB übertragen** erscheint. Zieh dann das Kabel ab.
@@ -89,6 +102,10 @@ Luma ist für einfarbige Schilder mit der USB-Kennung `0416:5020` und passenden 
 - **Für den Chat** klickst du unter dem Display auf **GIF**. So ist auch die Animation ganz oben entstanden. Die gewählte Farbe gilt für Vorschau und GIF. Die LEDs am Schild behalten ihre Farbe.
 - **Zum Weiterbasteln** lädst du über den Projektnamen eine `.luma.json` herunter. Mit **Öffnen** lässt sie sich auf einem anderen Rechner weiterbearbeiten.
 - **Für unterwegs** öffnest du die Seite vorab einmal vollständig und probierst einen Neustart ohne Netz. Du kannst Luma auch [lokal mit Python 3 starten](docs/START.md#ohne-internet-starten).
+
+## Wenn es ein Update gibt
+
+Mit **Später** kannst du in Ruhe weiterzeichnen. Ein Klick auf die Versionsnummer neben dem Luma-Logo öffnet den [Changelog](Web/CHANGELOG.md). Dort holst du einen aufgeschobenen Hinweis über **Update anzeigen** zurück. **Jetzt aktualisieren** lädt den aktuellen Tab neu.
 
 ## Was bleibt auf dem Rechner?
 

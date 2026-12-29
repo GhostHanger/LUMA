@@ -201,11 +201,10 @@ const Library = (() => {
   }
   function previewMix(){
     const {scenes}=mix
-    const {size,issue}=LED.compile({...project,items:scenes.map(LED.fromArt)})
+    const {issue,plans}=LED.compile(BadgeLight.output({...project,items:scenes.map(LED.fromArt)},advancedLight))
     $('setPreview').innerHTML=scenes.map((a,i)=>`<div><canvas></canvas><span>${i+1} · ${html(a.name)}</span>
       <button data-a="pin:${i}" aria-label="${mix.pins.has(i)?'Freigeben':'Festhalten'} · ${html(a.name)}" aria-pressed="${mix.pins.has(i)}">${ico('pin',16)}</button></div>`).join('')
-    $('setInfo').textContent=issue||scenes.length+(scenes.length===1?' Motiv · ':' Motive · ')+(size/1024).toLocaleString('de-DE',{maximumFractionDigits:1})+' / 8 KB'+
-      (scenes.some(a=>a.id==='neujahr-countdown')?' · Countdown als Schleife':'')
+    $('setInfo').textContent=issue||scenes.length+(scenes.length===1?' Motiv · ':' Motive · ')+(plans.reduce((sum,p)=>sum+p.duration,0)/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s'
     modal.querySelector('[data-a=loadSet]').disabled=!!issue
     $('reshuffle').disabled=scenes.length===mix.pins.size||results.length<2
   }
@@ -217,7 +216,7 @@ const Library = (() => {
     dialog('Zufallsmix',`<div class="row"><span id="mixSource">${html(topic)} · ${results.length} ${results.length===1?'Vorlage':'Vorlagen'}</span>
       <button id="reshuffle" class="secondary" data-a="shuffle">${ico('shuffle',16)}Neu mischen</button></div>
       <div id="setPreview"></div><div id="setInfo" class="message"></div>
-      <p>Pinne Motive an, um sie beim Mischen zu behalten. Laden ersetzt deinen Entwurf. Mit „Rückgängig“ kommst du zurück.</p>`,
+      <p>Laden ersetzt deinen aktuellen Entwurf.</p>`,
       'loadSet','Als Entwurf laden')
     shuffle()
   }

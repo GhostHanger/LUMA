@@ -62,11 +62,11 @@ async function transfer(values){
   }finally{
     window.removeEventListener('beforeunload',guard)
   }
-  window.lumaEvent('sent',LumaFiles.record(values.project))
+  window.lumaEvent('sent',!values.remember||LumaFiles.record(values.project))
 }
-function savePreferences(){
-  tell('preferences',{text:JSON.stringify({appearance,advancedLight,favorites:[...Library.favorites],
-    setFavorites:[...SetGallery.favorites],timing:Tempo.factors})})
+function savePreferences(changes={}){
+  return tell('preferences',{text:JSON.stringify({appearance,advancedLight,favorites:[...Library.favorites],
+    setFavorites:[...SetGallery.favorites],timing:Tempo.factors,...changes})})
 }
 function loadPreferences(text){
   try{
@@ -130,13 +130,13 @@ function sameDevice(target){
 function usbInfo(){
   const {state,count,model}=usb
   switch(state){
-    case 'permission':return ['USB verbinden','Schild auswählen','Schließe dein Schild per USB an. Wähle es im Browser aus und erlaube den Zugriff. Dabei wird noch nichts übertragen.']
+    case 'permission':return ['USB verbinden','Noch kein Schild verbunden','Verbinde dein Schild per USB und erlaube dem Browser den Zugriff.']
     case 'unsupportedBrowser':return ['USB-Hilfe','USB nicht verfügbar',!window.isSecureContext?
       'Für USB braucht Luma eine sichere Verbindung. Öffne die Seite über HTTPS oder den lokalen Starter in Chrome oder Edge am Computer.':
       'Dieser Browser unterstützt kein WebHID. Zum Übertragen aufs Schild öffne Luma in Chrome oder Edge am Computer.']
     case 'blocked':return ['USB-Hilfe','USB-Zugriff gesperrt','Der Browser blockiert WebHID auf dieser Seite. Öffne Luma direkt in Chrome oder Edge am Computer und prüfe die Websiteberechtigungen für HID-Geräte.']
-    case 'scanning':return ['USB-Suche …','USB-Geräte werden gesucht …','Du kannst dein Schild jetzt anschließen.']
-    case 'ready':return ['USB verbunden',model+' über USB verbunden','Bereit zum Übertragen. Lass das Kabel bis zum Ende der Übertragung angeschlossen.']
+    case 'scanning':return ['USB-Suche …','USB-Geräte werden gesucht …','']
+    case 'ready':return ['USB verbunden',model+' über USB verbunden','']
     case 'multiple':return ['Mehrere Schilder',count+' USB-Schilder erkannt','Lass nur das Schild angeschlossen, auf das du übertragen möchtest.']
     case 'missing':return ['Kein Schild','Kein USB-Schild erkannt','Schließe das Schild mit einem USB-Datenkabel an. Wähle es bei Bedarf erneut aus.']
     case 'unsupported':return ['USB prüfen','Gerät nicht unterstützt'+(model?' · '+model:''),'Verbinde ein Schild vom Typ CH583, CH546 oder LS32 mit passender USB-Schnittstelle.']
@@ -146,7 +146,7 @@ function usbInfo(){
 function usbDetails(){
   const [,title,hint]=usbInfo()
   return `<span class="usbIcon">${ico(usb.state==='ready'?'saved':'usb',20)}</span>
-    <div><strong>${html(title)}</strong><p>${html(hint)}</p>
+    <div><strong>${html(title)}</strong>${hint?'<p>'+html(hint)+'</p>':''}
     ${LumaHID.isSupported&&!['ready','multiple','scanning'].includes(usb.state)?
       textButton('chooseBadge',ico('usb',16)+'USB-Schild auswählen','secondary'):''}</div>`
 }
@@ -159,7 +159,7 @@ function status(){
   $('status').classList.toggle('connected',usb.state==='ready')
   $('status').classList.toggle('attention',['multiple','unsupported','unavailable','unsupportedBrowser','blocked'].includes(usb.state))
   $('status').innerHTML='<i></i>'+label
-  $('status').setAttribute('aria-label',label+' · '+title)
+  $('status').setAttribute('aria-label',usb.state==='ready'?title:label)
 }
 function devicesChanged(next){
   const previous=usb
@@ -177,7 +177,6 @@ function devicesChanged(next){
     const review=modal.querySelector('[data-a="review"]')
     if(review)review.disabled=usb.state!=='ready'
   }
-  if(usb.state==='ready'&&!sameDevice(previous))Transfers.connect()
 }
 function setup(){
   applyTheme('system')
@@ -196,9 +195,7 @@ function setup(){
   status()
   view();tell('ready');requestAnimationFrame(tick)
   LumaHID.start(devicesChanged).catch(()=>devicesChanged({state:'unavailable'})).then(startupDialogs)
-  if(location.protocol!=='file:'&&window.isSecureContext&&'serviceWorker' in navigator){
-    navigator.serviceWorker.register('./sw.js').catch(()=>toast('Der Offline-Modus ist hier nicht verfügbar.'))
-  }
+  LumaUpdates.start()
   window.addEventListener('hashchange',offerCongressDemo)
 }
 function startupDialogs(){
@@ -229,8 +226,8 @@ function offerCongressDemo(){
   if(location.hash!=='#40c3'||modal.open||sending||location.protocol==='file:')return
   history.replaceState(null,'',location.pathname+location.search)
   dismissMenu()
-  dialog('40C3 in Hamburg',`<p>Fünf Motive für 44 × 11 LEDs, vom leuchtenden Hamburg-Gruß bis zur Matepause. Mit „Abspielen“ siehst du die ganze Playlist.</p>
-    <p>Das Beispiel ersetzt deinen Entwurf im Browser. Mit „Rückgängig“ holst du ihn zurück. Auf das Schild wird nichts übertragen.</p>`,'congressDemo','Beispiel laden')
+  dialog('40C3 in Hamburg',`<p>Fünf Motive für 44 × 11 LEDs, vom Hamburg-Gruß bis zur Matepause.</p>
+    <p>Laden ersetzt deinen aktuellen Entwurf.</p>`,'congressDemo','Beispiel laden')
 }
 async function loadCongressDemo(anchor){
   anchor.disabled=true
@@ -300,7 +297,6 @@ function update(){
   const {size,light}=data
   showLight(light)
   $('used').textContent=(size/1024).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' / 8 KB'
-  $('used').title=size+' / 8192 Byte'
   $('capacity').hidden=size<=8192
   $('capacity').textContent=size>8192?data.issue:''
   $('used').style.color=size>8192?'var(--danger)':''
@@ -310,6 +306,7 @@ function update(){
   $('dims').textContent=project.w+' × '+project.h+' px'
   $('playlistTempo').disabled=!data.plans.some(p=>p.group)
   $('gif').disabled=selected().empty
+  if($('drawHint'))$('drawHint').hidden=!selected().empty
   if($('speed'))$('speed').disabled=!selected().group
   $('led').setAttribute('aria-label','LED-Vorschau · '+label(current()))
   $('color').innerHTML=`<i style="background:${LED.colors[project.color]}"></i>`+ico('chevron',13)
@@ -322,7 +319,7 @@ function update(){
     if(editingSecond&&secondPage===groupNames.length){
       for(const b of document.querySelectorAll('.timing button'))b.disabled=p.m.effect==='still'&&!p.fallback
     }
-    const scroll=p.fallback?(p.m.secondEffect?'Der lange Text läuft mit deiner Effektauswahl über das Schild.':'Zu breit für eine Seite. Luma verwendet automatisch Laufschrift nach links.'):''
+    const scroll=p.fallback?'Text zu breit. Laufschrift aktiviert.':''
     $('hint').textContent=[p.note||scroll,p.missing?'Einige Zeichen werden vereinfacht oder durch „?“ ersetzt.':''].filter(Boolean).join(' ')
     $('hint').hidden=!$('hint').textContent
   }
@@ -458,7 +455,7 @@ function pixelPanel(m){
     ${['left','right','up','down'].map((k,i)=>button('move:'+k,k,'Pixel nach '+['links','rechts','oben','unten'][i]+' verschieben','tool')).join('')}
     <div class="spacer"></div>${m.frames.length>1?textButton('remix',ico('spark',16)+'Remix','secondary purple'):''}${textButton('clear',ico('trash',15)+'Leeren')}</div>
     <div class="pixelhead"><h3>${m.frames.length===1?'Einzelbild':'Einzelbilder <span class="dim"> · '+m.frames.length+'</span>'}</h3>
-    ${m.frames.length===1?'<span class="dim" id="drawHint">Zeichne direkt auf den LEDs.</span>':''}
+    ${m.frames.length===1&&!m.frames[0].includes('1')?'<span class="dim" id="drawHint">Zeichne direkt auf den LEDs.</span>':''}
     <div class="actions">${button('framePrev','left','Bild früher abspielen')}${button('frameNext','right','Bild später abspielen')}
     ${button('deleteFrame','trash','Bild löschen')}${button('copyFrame','copy','Bild duplizieren')}${textButton('addFrame',ico('plus',15)+'Bild')}</div></div>
     <div class="timeline">${m.frames.map((_,i)=>`<button data-a="frame:${i}" aria-label="Bild ${i+1}" class="frame ${frame===i?'on':''}"><canvas id="f${i}"></canvas><span>${i+1}</span></button>`).join('')}</div>
@@ -599,6 +596,33 @@ function dialog(title,content,action='',confirm='OK',css='primary'){
   modal.scrollTop=0
   modal.querySelector('input[type=text]')?.select()
 }
+function aiGuide(){
+  dialog(ico('spark',21)+'Mit KI gestalten',`<div id="aiGuide">
+    <p>Hänge die Anleitung in einem KI-Chat an. Sie erklärt das Dateiformat für <strong>${project.w} × ${project.h} LEDs</strong>. Dein Entwurf bleibt im Browser.</p>
+    <h3>Beispiel für den Chat</h3>
+    <p class="prompt">Zeige zuerst MIKA mit einer Welle. Lass danach eine kleine Rakete durch einen Sternenhimmel fliegen. Gib mir das Projekt als .luma.json.</p>
+    <p>Sichere deinen Entwurf bei Bedarf mit „Kopie sichern“. Lade die fertige Datei über <strong>Projektname → Öffnen</strong>.</p>
+    <p id="guideError" class="message red" role="alert" hidden></p>
+    <div class="actions">${textButton('downloadGuide',ico('save',16)+'Anleitung laden (.txt)','primary')}</div>
+  </div>`)
+}
+async function downloadGuide(anchor){
+  anchor.disabled=true
+  $('guideError').hidden=true
+  try{
+    const response=await fetch('./Luma-LLM.txt')
+    if(!response.ok)throw Error()
+    const guide=await response.text()
+    if(!guide.startsWith('Luma Web'))throw Error()
+    if(!anchor.isConnected||!modal.open)return
+    const size=`In Luma sind ${project.w} × ${project.h} LEDs eingestellt. Verwende w=${project.w} und h=${project.h}, sofern im Chat keine andere Größe gewünscht ist.\n\n`
+    tell('guide',{text:size+guide})
+  }catch{
+    if(!anchor.isConnected||!modal.open)return
+    $('guideError').textContent='Die Anleitung konnte nicht geladen werden. Öffne Luma online oder über den lokalen Starter und versuche es erneut.'
+    $('guideError').hidden=false
+  }finally{anchor.disabled=false}
+}
 function help(){
   const keys=[
     ['Projekt öffnen',shortcuts.open],['Kopie sichern',shortcuts.save],
@@ -618,7 +642,7 @@ function help(){
     <p>Der Entwurf bleibt in diesem Browser. Zum Archivieren oder Übertragen auf andere Geräte wähle oben den Projektnamen und „Kopie sichern“. Über „Öffnen“ lädst du die Projektdatei wieder.</p>
     <h3>Kurzbefehle</h3>
     <div class="shortcuts">${keys.map(([name,key])=>`<div>${name}<kbd>${key}</kbd></div>`).join('')}</div>
-    <p class="about">Luma · © 2026 GhostHanger · Ohne Gewähr<br>
+    <p class="about">Luma ${html($('version').textContent)} · © 2026 GhostHanger · Ohne Gewähr<br>
       <a href="https://github.com/GhostHanger/LUMA" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a> ·
       <a href="https://github.com/GhostHanger/LUMA/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">GNU GPLv3</a>
     </p>
@@ -626,22 +650,22 @@ function help(){
 }
 function sizeField(){
   return `<div class="row"><label for="panelSize">Displaygröße</label>${option('panelSize',{44:'44 × 11 LEDs',48:'48 × 12 LEDs'},project.w)}</div>
-    <p class="message" id="sizeNote" role="status">Wähle die Größe deines Schilds. USB erkennt sie nicht automatisch.</p>`
+    <p class="message red" id="sizeNote" role="status" hidden>Beim Verkleinern entfallen Randpixel.</p>`
 }
 function settings(){
-  dialog('Einstellungen',`${usbCard()}
+  dialog('Einstellungen',`
     <div class="row"><label for="appearance">Erscheinungsbild</label>${option('appearance',{system:'Wie das System',light:'Hell',dark:'Dunkel'},appearance)}</div>
     <div class="row"><label for="tint">Vorschaufarbe</label>${option('tint',Object.fromEntries(Object.keys(LED.colors).map(n=>[n,n])),project.color)}</div>
     ${sizeField()}
     <label class="lightSetting" for="advancedLight">
-      <span>Erweiterte Lichtoptionen<small>Prozentregler und Pixelraster einblenden</small></span>
+      <span>Prozentregler und Pixelraster</span>
       <span class="toggle"><input id="advancedLight" type="checkbox" ${advancedLight?'checked':''}></span>
     </label>`,'apply','Übernehmen')
 }
 function connectBadge(){
   if(usbRestricted())return usbNotice()
-  dialog('Schild verbinden',`${usbCard()}${sizeField()}`,'review','Playlist prüfen')
-  modal.querySelector('[data-a="review"]').disabled=true
+  dialog(usb.state==='ready'?'USB-Schild':'Schild verbinden',`${usbCard()}${sizeField()}`,'review','Playlist prüfen')
+  modal.querySelector('[data-a="review"]').disabled=usb.state!=='ready'
 }
 function changeDisplay(next,color){
   if(project.w===next&&project.color===color)return
@@ -681,7 +705,7 @@ function changeRemix(id){
   const noChange=src.length===frames.length&&src.every((f,i)=>frames[i]===f)
   const issue=tooBig?'Zu wenig freier Speicher.':noChange?'Kein Unterschied bei diesem Motiv.':
     !frames.some(f=>f.includes('1'))?'Der Effekt ergibt nur leere Bilder.':''
-  $('remixInfo').textContent=frames.length+' Bilder · '+(issue||'Mit „Rückgängig“ kannst du den Effekt wieder entfernen.')
+  $('remixInfo').textContent=issue||frames.length+' Bilder'
   modal.querySelector('[data-a=saveRemix]').disabled=!!issue
   modal.querySelectorAll('.es').forEach(button=>button.classList.toggle('on',button.dataset.a==='mix:'+id))
 }
@@ -705,7 +729,11 @@ function reorder(from,to){
   project.items.splice(to,0,project.items.splice(from,1)[0])
   choose(project.items.indexOf(keep));store()
 }
+function projectChanged(){
+  dialog('Entwurf geändert','<p>Es wurde nichts übertragen. Prüfe die neue Playlist, bevor du sie überträgst.</p>')
+}
 function startSend(){
+  if(LumaFiles.loading)return toast('Das Projekt wird noch geöffnet. Prüfe danach die Playlist.')
   if(usb.state!=='ready')return connectBadge()
   if(data.issue){
     const empty=data.plans.findIndex(p=>p.empty)
@@ -717,22 +745,35 @@ function startSend(){
   const brightness=advancedLight?'Schild '+level+' %':'Helligkeit · Stufe '+level/25
   const note=!advancedLight?'':raster?'Pixelraster für ca. '+project.brightness+' % aktiv. Einzelne LEDs bleiben aus.<br>':
     project.brightness!==level?'Vorschau '+project.brightness+' %, für das Schild gerundet.<br>':''
-  const details=data.plans.map((p,i)=>`<div class="row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i+1} · ${html(label(p.m))}</span><small style="flex-shrink:0">${p.frames.length>1?p.frames.length+' Bilder':p.fallback?'Laufschrift':(LED.effects.find(e=>e[0]===p.m.effect)?.[1]||'Standbild')}</small></div>`).join('')
+  const details=data.plans.map((p,i)=>{
+    const m=p.m
+    const name=!m.frames.length&&m.name&&m.name!==m.text?m.name+' · '+m.text:label(m)
+    return `<div class="row transferItem"><span>${i+1} · ${html(name)}</span><small>${p.frames.length>1?p.frames.length+' Bilder':p.fallback?'Laufschrift':(LED.effects.find(e=>e[0]===p.m.effect)?.[1]||'Standbild')}</small></div>`
+  }).join('')
   dialog('Auf das Schild übertragen?',`<div class="usbTarget">${ico('usb',16)}<bdi>${html(usb.model)}</bdi> · USB verbunden</div>
     <p>Die Playlist ersetzt alle Motive auf dem Schild. Luma kann die bisherigen Motive nicht auslesen.</p>${details}
-    <p class="message">${project.w} × ${project.h} LEDs · ${brightness} · ca. ${Math.ceil(data.size/640)} s<br>${note}${Transfers.enabled?'Luma sichert diese Playlist im lokalen Sendeverlauf.':'Sendeverlauf ist ausgeschaltet.'}</p>`,'confirmSend',n===1?'1 Motiv übertragen':n+' Motive übertragen')
-  sendTarget=usb
+    <p class="message">${project.w} × ${project.h} LEDs · ${brightness} · ca. ${Math.ceil(data.size/640)} s<br>${note}<span id="recordStatus"></span></p>`,'confirmSend',n===1?'1 Motiv übertragen':n+' Motive übertragen')
+  sendTarget={...usb,draft:JSON.stringify(project),advancedLight,remember:Transfers.enabled}
+  updateRecordStatus()
+}
+function updateRecordStatus(){
+  if(!sendTarget||!$('recordStatus'))return
+  // A second tab may opt out while the confirmation is on screen.
+  sendTarget.remember &&= Transfers.enabled
+  $('recordStatus').textContent=sendTarget.remember?'Wird im lokalen Verlauf gespeichert.':'Ohne Eintrag im Verlauf.'
 }
 function beginSend(){
-  if(sending||!modal.open||!sameDevice(sendTarget)){modal.close();return toast('Prüfe die USB-Verbindung.')}
-  const {connection}=sendTarget
+  if(sending||!modal.open||!sendTarget)return
+  if(!sameDevice(sendTarget)){modal.close();return toast('Prüfe die USB-Verbindung.')}
+  if(LumaFiles.loading||sendTarget.draft!==JSON.stringify(project)||sendTarget.advancedLight!==advancedLight)return projectChanged()
+  const {connection,remember}=sendTarget
   sendTarget=null
   const output=BadgeLight.output(project,advancedLight)
   const record=LED.compile(output)
   if(record.issue){modal.close();return toast(record.issue)}
   sending=true
   modal.innerHTML='<h1 id="dialogTitle">Übertragung läuft …</h1><p>Lass diesen Tab geöffnet und das Kabel angeschlossen.</p><div class="track"><div id="progress" style="height:100%;width:0;background:var(--accent)"></div></div><div id="percent" class="dim" role="status">0 %</div>'
-  transfer({connection,bytes:btoa(String.fromCharCode(...record.bytes)),width:project.w,project:JSON.stringify(output)})
+  transfer({connection,remember,bytes:btoa(String.fromCharCode(...record.bytes)),width:project.w,project:JSON.stringify(output)})
 }
 function frameAction(key,arg){
   const m=current()
@@ -775,6 +816,11 @@ function act(value,anchor){
   if(sending||stroke)return
   if(!['play','playAll','prev','next','frame'].includes(key))groupKey=''
   switch(key){
+    case 'changelog':return LumaUpdates.changes()
+    case 'updateLater':return LumaUpdates.later()
+    case 'showUpdate':return LumaUpdates.show()
+    case 'updateNow':return LumaUpdates.apply()
+    case 'updateWithCopy':return LumaUpdates.withCopy()
     case 'theme':
       applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')
       return savePreferences()
@@ -833,14 +879,16 @@ function act(value,anchor){
       return controls()
     }
     case 'project':return popup(anchor,command('rename','Umbenennen','pencil')+'<hr>'+command('new','Neues Projekt','new')+command('open','Öffnen …','folder',shortcuts.open)+command('save','Kopie sichern …','save',shortcuts.save)+
-      command('gif','Motiv als GIF …','film')+command('history','Sendeverlauf','history'))
+      command('gif','Motiv als GIF …','film')+command('history','Sendeverlauf','history')+'<hr>'+command('aiGuide','Mit KI gestalten …','spark'))
+    case 'aiGuide':return aiGuide()
+    case 'downloadGuide':return downloadGuide(anchor)
     case 'gif':{
       const display=tab==='art'?Library.inspected():null
       const p=display?LED.plan(LED.fromArt(display),project.w,project.h,data.light):selected()
       if(p.empty)return toast('Wähle ein Motiv mit sichtbaren Pixeln.')
       return tell('gif',{title:label(p.m).slice(0,60),...LED.gif(p,project.color,data.light.preview)})
     }
-    case 'new':return dialog('Neues Projekt beginnen?', '<p>Dein aktueller Entwurf wird ersetzt. Mit „Rückgängig“ kannst du ihn wiederherstellen.</p>','newYes','Neu erstellen')
+    case 'new':return dialog('Neues Projekt beginnen?', '<p>Dein aktueller Entwurf wird ersetzt.</p>','newYes','Neu erstellen')
     case 'newYes':
       modal.close();checkpoint()
       project={...project,title:'Neues Projekt',items:[LED.item()]};choose(0);store();return $('text').focus()
@@ -878,7 +926,7 @@ function act(value,anchor){
           checkpoint();m.frames=[LED.blank(project.w,project.h)];m.effect='frames';delete m.secondEffect;delete m.secondSpeed;view();return store()
         }
         const note=selected().sw>project.w?' Der lange Text wird auf die ersten '+project.w+' Spalten gekürzt.':''
-        return dialog('Text in Pixel umwandeln?',`<p>Du kannst danach direkt auf den LEDs zeichnen. Der Schriftzug lässt sich dann nur noch als Bild bearbeiten.${note} Mit „Rückgängig“ stellst du den Text wieder her.</p>`,'convert','Umwandeln')
+        return dialog('Text in Pixel umwandeln?',`<p>Der Schriftzug lässt sich danach nur noch als Bild bearbeiten.${note}</p>`,'convert','Umwandeln')
       }
       if(arg==='text'&&m.frames.length)return add(LED.item())
       tab=arg;playlist=false;return render()
@@ -948,7 +996,7 @@ function act(value,anchor){
     case 'tint':checkpoint();project.color=arg;update();drawFilmstrip()
       if(tab==='art')document.querySelectorAll('.art canvas').forEach(c=>delete c.dataset.j)
       return store()
-    case 'usb':return usb.state==='ready'?settings():connectBadge()
+    case 'usb':return connectBadge()
     case 'chooseBadge':return requestBadge(anchor)
     case 'settings':return settings()
     case 'help':return help()
@@ -962,13 +1010,15 @@ function act(value,anchor){
       choose(i)
       return $('text')?.focus()
     case 'apply':{
-      if(appearance!==$('appearance').value||advancedLight!==$('advancedLight').checked){
-        advancedLight=$('advancedLight').checked
-        applyTheme($('appearance').value)
-        savePreferences()
+      const next={appearance:$('appearance').value,advancedLight:$('advancedLight').checked}
+      const width=+$('panelSize').value,color=$('tint').value
+      if(appearance!==next.appearance||advancedLight!==next.advancedLight){
+        if(!savePreferences(next))return
+        advancedLight=next.advancedLight
+        applyTheme(next.appearance)
         update()
       }
-      changeDisplay(+$('panelSize').value,$('tint').value)
+      changeDisplay(width,color)
       return modal.close()
     }
     case 'send':return startSend()
@@ -996,12 +1046,12 @@ modal.addEventListener('close',()=>{remix=null;lastTime=0})
 document.addEventListener('input',e=>{
   const el=e.target,k=el.id,m=current()
   if(k==='panelSize'){
-    const crop=+el.value<project.w&&project.items.some(m=>m.frames.length)
+    const next=+el.value
+    const crop=next<project.w&&project.items.some(m=>
+      m.frames.some(f=>LED.resize(LED.resize(f,project.w,next),next,project.w)!==f))
     const review=modal.querySelector('[data-a="review"]')
     if(review)review.textContent=+el.value===project.w?'Playlist prüfen':'Größe übernehmen und prüfen'
-    $('sizeNote').classList.toggle('red',crop)
-    $('sizeNote').textContent=crop?'Beim Verkleinern entfallen Randpixel. Mit „Rückgängig“ kannst du die Änderung rückgängig machen.':
-      'Wähle die Größe deines Schilds. USB erkennt sie nicht automatisch.'
+    $('sizeNote').hidden=!crop
     return
   }
   if(k==='name'){
@@ -1157,11 +1207,12 @@ led.addEventListener('contextmenu',e=>e.preventDefault())
 window.lumaEvent=(event,v)=>{
   switch(event){
     case 'preferences':loadPreferences(v);render();break
-    case 'history':Transfers.load(v);break
+    case 'history':Transfers.load(v);updateRecordStatus();break
     case 'devices':devicesChanged(v);break
     case 'load':case 'open':
       try{
         const p=LED.validate(JSON.parse(v))
+        if(modal.open&&sendTarget)projectChanged()
         if(event==='open')checkpoint()
         project=p;choose(0)
         if(event==='open')store()
@@ -1186,7 +1237,7 @@ window.lumaEvent=(event,v)=>{
       break
     case 'sent':
       sending=false
-      dialog('Per USB übertragen','<p>Ziehe das Kabel ab, um die Playlist zu sehen. Läuft nur ein Motiv, drücke die Taste am Schild, bis „M1–8“ erscheint.</p>'+(v===false?'<p class="red">Der Verlauf konnte nicht gespeichert werden. Lade eine Projektkopie herunter.</p>':'')+'<div class="actions">'+textButton('cancel','Fertig','primary')+'</div>')
+      dialog('Per USB übertragen','<p>Ziehe das Kabel ab, um die Playlist zu sehen.</p>'+(v===false?'<p class="red">Der Verlauf konnte nicht gespeichert werden. Lade eine Projektkopie herunter.</p>':'')+'<div class="actions">'+textButton('cancel','Fertig','primary')+'</div>')
       break
     case 'error':
       dialog(sending?'Übertragung fehlgeschlagen':html(v.title||'Aktion fehlgeschlagen'),'<p>'+html(v.message||v)+'</p>')
@@ -1195,8 +1246,8 @@ window.lumaEvent=(event,v)=>{
     case 'storeError':savedStatus(false);toast(v);break
     case 'saved':
       if(modal.open&&$('usbNotice'))modal.close()
-      toast('Download der Projektkopie gestartet.');break
-    case 'gifSaved':toast('GIF-Download gestartet.');break
+      LumaUpdates.confirmCopy()
+      break
   }
 }
 setup()

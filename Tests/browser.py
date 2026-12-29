@@ -4,8 +4,11 @@ from http.server import SimpleHTTPRequestHandler
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import struct
 import sys
+import tempfile
 import threading
 import unittest
 
@@ -89,7 +92,7 @@ class BrowserApp(unittest.TestCase):
     def visit(self, engine="chromium", inject=None, width=1160, height=800, url=None):
         browser = getattr(self.pw, engine).launch(headless=True)
         self.addCleanup(browser.close)
-        self.page = browser.new_page(viewport={"width":width,"height":height}, locale="de-DE")
+        self.page = browser.new_context(viewport={"width":width,"height":height}, locale="de-DE").new_page()
         # With a cold cache, Linux WebKit can need more than 7 s for stable frames.
         self.page.set_default_timeout(30_000 if engine == "webkit" and sys.platform == "linux" else 7_000)
         self.errors = []
@@ -110,6 +113,23 @@ class BrowserApp(unittest.TestCase):
         for action in actions:
             self.el(f'[data-a="{action}"]:visible').click()
 
+    def download_guide(self, size):
+        before = self.page.evaluate("localStorage.luma")
+        self.click("project", "aiGuide")
+        expect(self.el("#aiGuide")).to_contain_text(size)
+        with self.page.expect_download() as save:
+            self.click("downloadGuide")
+        self.assertEqual(save.value.suggested_filename, "Luma-LLM.txt")
+        text = save.value.path().read_text(encoding="utf-8")
+        guide = (WEB / "Luma-LLM.txt").read_text(encoding="utf-8")
+        header, body = text.split("\n\n", 1)
+        self.assertIn(size, header)
+        self.assertEqual(body, guide)
+        self.assertNotIn(json.loads(before)["items"][0]["text"], header)
+        self.page.keyboard.press("Escape")
+        self.assertEqual(self.page.evaluate("localStorage.luma"), before)
+        return text
+
     def exercise(self, engine):
         p = self.visit(engine)
         if engine != "chromium":
@@ -122,9 +142,15 @@ class BrowserApp(unittest.TestCase):
             expect(self.el("#usbNotice")).to_contain_text("WebHID")
             expect(self.el('[data-a="confirmSend"]')).to_have_count(0)
             p.keyboard.press("Escape")
+        else:
+            expect(self.el("#status")).to_have_attribute("data-state", "permission")
+            expect(self.el("#modal")).not_to_be_visible()
         self.el("#text").fill("Grüße!")
         self.click("effect:left", "settings")
+        expect(self.el("#usbDiagnosis")).to_have_count(0)
+        expect(self.el("#sizeNote")).to_be_hidden()
         self.el("#panelSize").select_option("48")
+        expect(self.el("#sizeNote")).to_be_hidden()
         self.el("#tint").select_option("Blau")
         self.el("#appearance").select_option("dark")
         self.click("apply")
@@ -133,8 +159,13 @@ class BrowserApp(unittest.TestCase):
             expect(self.el("#usbNotice [data-a=save]")).to_be_visible(timeout=30_000)
             self.el("#modal .close").click()
         expect(self.el("#text")).to_have_value("Grüße!")
+        self.click("settings")
+        self.el("#panelSize").select_option("44")
+        expect(self.el("#sizeNote")).to_be_hidden()
+        self.click("cancel")
         expect(self.el("#dims")).to_have_text("48 × 12 px")
         expect(self.el("html")).to_have_attribute("data-theme","dark")
+        self.download_guide("48 × 12 LEDs")
         with p.expect_download() as save:
             self.click("project", "save")
         saved = save.value
@@ -194,6 +225,7 @@ class BrowserApp(unittest.TestCase):
         raw = file.path().read_bytes()
         self.assertEqual(json.loads(raw), original)
         expect(self.el("#modal")).not_to_be_visible()
+        expect(self.el("#toast")).to_be_hidden()
         self.assertEqual(self.errors, [])
         chromium = self.visit(inject=MOCK)
         expect(self.el("#status")).to_have_attribute("data-state", "permission")
@@ -258,6 +290,12 @@ class BrowserApp(unittest.TestCase):
             p.keyboard.press("Control+s")
         draft = json.loads(save.value.path().read_bytes())
         self.assertEqual(draft["items"][0]["text"], "Mein Projekt")
+        self.click("settings")
+        self.el("#panelSize").select_option("48")
+        self.el("#appearance").select_option("dark")
+        self.click("apply")
+        expect(self.el("#dialogTitle")).to_have_text("Einstellungen nicht gesichert")
+        expect(self.el("#dims")).to_have_text("44 × 11 px")
 
     def test_offline_reload_and_draw(self):
         p = self.visit()
@@ -300,6 +338,10 @@ class BrowserApp(unittest.TestCase):
         p.context.set_offline(True)
         self.assertTrue(p.reload().from_service_worker)
         expect(self.el("#text")).to_have_value("Unterpfad")
+        expect(self.el("#version")).to_have_text(re.compile(r"^v\d+\.\d+\.\d+$"))
+        self.click("changelog")
+        expect(self.el("#changelog")).to_contain_text("Mit KI gestalten")
+        self.el("#modal .close").click()
         expect(self.el('[data-a="effect:left"]')).to_have_attribute("aria-pressed", "true")
         # Check the offline manifest and *all* referenced files, including icons
         # that a particular browser might never request during a page load.
@@ -319,6 +361,16 @@ class BrowserApp(unittest.TestCase):
             return {start:resolve(manifest.start_url), scope:resolve(manifest.scope), missing}
         }""")
         self.assertEqual(assets, {"start":scope, "scope":scope, "missing":[]})
+        guide = self.download_guide("44 × 11 LEDs")
+        example = guide.split("```json\n", 1)[1].split("```", 1)[0].encode("utf-8")
+        with p.expect_file_chooser() as picker:
+            self.click("project", "open")
+        picker.value.set_files({"name":"KI.luma.json", "mimeType":"application/json", "buffer":example})
+        expect(self.el("#project")).to_have_text(json.loads(example)["title"])
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.luma)"), json.loads(example))
+        self.assertEqual(p.evaluate("data.issue"), "")
+        self.click("undo")
+        expect(self.el("#text")).to_have_value("Unterpfad")
         self.click("tab:art")
         self.el("#search").fill("Raketenflug")
         expect(self.el(".art")).to_have_count(1)
@@ -339,6 +391,185 @@ class BrowserApp(unittest.TestCase):
         self.click("undo")
         expect(self.el(".entry")).to_have_count(3)
         self.assertEqual(p.evaluate("mock.writes"), [])
+
+    def test_service_worker_update(self):
+        """Publish a second build at the same URL while two tabs are open."""
+        source = Path(os.environ.get("LUMA_SITE_DIR") or WEB).resolve()
+        site = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve() / "site"
+        shutil.copytree(source, site, copy_function=shutil.copyfile)
+        notes, worker = site / "CHANGELOG.md", site / "sw.js"
+        # HTTP modification dates have one-second precision, even on a fast CI run.
+        for path in (notes, worker):
+            os.utime(path, (1_600_000_000, 1_600_000_000))
+        original = notes.read_text(encoding="utf-8")
+        heading = re.search(r"^## (\d+\.\d+\.\d+)\b", original, re.MULTILINE)
+        self.assertIsNotNone(heading)
+        current = "v" + heading.group(1)
+        origin = serve(partial(PagesHandler, directory=str(site)), self.addCleanup)
+        scope = origin + PagesHandler.prefix
+        p = self.visit(inject=MOCK, url=scope)
+        p.wait_for_function("() => !!navigator.serviceWorker.controller", timeout=30_000)
+        expect(self.el("#version")).to_have_text(current)
+        expect(self.el("#updateNotice")).to_be_hidden()
+        self.el("#text").fill("BLEIBT ♥")
+        self.click("effect:left")
+        draft = p.evaluate("JSON.parse(localStorage.luma)")
+
+        other = p.context.new_page()
+        other.add_init_script(MOCK)
+        other.goto(scope)
+        expect(other.locator("#text")).to_have_value("BLEIBT ♥")
+        other.evaluate("window.beforeUpdate = true")
+
+        notes.write_text(original.replace(heading.group(), "## 9.9.9", 1), encoding="utf-8")
+        new_worker, count = re.subn(
+            r"^const version = prefix \+ '[^']+'", "const version = prefix + '9999999999999999'",
+            worker.read_text(encoding="utf-8"), flags=re.MULTILINE)
+        self.assertEqual(count, 1)
+        worker.write_text(new_worker, encoding="utf-8")
+        p.evaluate("async () => { const r = await navigator.serviceWorker.ready; await r.update() }")
+        notice = self.el("#updateNotice")
+        expect(notice).to_be_visible(timeout=30_000)
+        expect(notice).to_contain_text("9.9.9")
+        expect(notice).not_to_contain_text("Was ist neu")
+        expect(notice.locator("button")).to_have_text(["Später", "Jetzt aktualisieren"])
+        expect(self.el("#changelog")).to_be_hidden()
+        expect(self.el("#version")).to_have_text(current)
+        self.click("send")
+        expect(notice).to_be_hidden()
+        p.keyboard.press("Escape")
+        expect(notice).to_be_visible()
+        self.click("updateLater")
+        expect(notice).to_be_hidden()
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.luma)"), draft)
+        self.click("changelog", "showUpdate")
+        expect(notice).to_be_visible()
+        self.click("updateLater")
+
+        p.reload()
+        expect(self.el("#version")).to_have_text(current)
+        expect(notice).to_be_visible(timeout=15_000)
+        expect(notice).to_contain_text("9.9.9")
+        with p.expect_event("domcontentloaded", timeout=30_000):
+            self.click("updateNow")
+        expect(self.el("#version")).to_have_text("v9.9.9", timeout=15_000)
+        expect(notice).to_be_hidden()
+        expect(self.el("#text")).to_have_value("BLEIBT ♥")
+        expect(self.el('[data-a="effect:left"]')).to_have_attribute("aria-pressed", "true")
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.luma)"), draft)
+        self.assertTrue(other.evaluate("window.beforeUpdate"))
+        self.el("#version").click()
+        expect(self.el("#modal #changelog")).to_be_visible()
+        expect(self.el("#modal #changelog")).to_contain_text("9.9.9")
+        self.el("#modal .close").click()
+
+        # A stale tab must not overwrite the newer draft or lose its own copy.
+        self.el("#text").fill("NEUER ENTWURF")
+        other.locator('[data-a="updateNow"]').click()
+        expect(other.locator("#updateConflict")).to_be_visible()
+        with other.expect_download() as save:
+            other.locator('#modal [data-a="save"]').click()
+        self.assertEqual(json.loads(save.value.path().read_bytes()), other.evaluate("project"))
+        with other.expect_event("domcontentloaded", timeout=30_000):
+            other.locator('[data-a="updateWithCopy"]').click()
+        expect(other.locator("#text")).to_have_value("NEUER ENTWURF")
+        expect(other.locator("#version")).to_have_text("v9.9.9")
+        expect(other.locator("#updateNotice")).to_be_hidden()
+
+    def test_playlists_show_duration_and_draft_replacement(self):
+        self.visit(inject=MOCK)
+        self.click("history")
+        expect(self.el("#logBody")).to_contain_text("Noch keine Playlists übertragen.")
+        self.click("cancel", "sets")
+        self.el("#setSearch").fill("Mitternacht 2027")
+        expect(self.el("#setInfo")).to_contain_text("4 Motive · ")
+        self.assertRegex(self.el("#setInfo").inner_text(), r"^4 Motive · [0-9,]+ s$")
+        expect(self.el("#modal")).to_contain_text("Laden ersetzt deinen aktuellen Entwurf.")
+        self.click("cancel", "tab:art")
+        self.el("#search").fill("Raketenflug")
+        self.click("random")
+        self.assertRegex(self.el("#setInfo").inner_text(), r"^1 Motiv · [0-9,]+ s$")
+        expect(self.el("#modal")).to_contain_text("Laden ersetzt deinen aktuellen Entwurf.")
+
+    def test_size_warning_only_when_pixels_would_be_lost(self):
+        p = self.visit(inject=MOCK)
+        self.click("settings")
+        self.el("#panelSize").select_option("48")
+        self.click("apply","settings")
+        self.el("#panelSize").select_option("44")
+        expect(self.el("#sizeNote")).to_be_hidden()
+        self.click("cancel")
+        p.evaluate("""() => {
+            const draft=JSON.parse(localStorage.luma)
+            const frames=draft.items[1].frames
+            frames[frames.length-1]='1'+frames.at(-1).slice(1)
+            window.lumaEvent('open',JSON.stringify(draft))
+        }""")
+        self.click("usb")
+        self.el("#panelSize").select_option("44")
+        expect(self.el("#sizeNote")).to_be_visible()
+        expect(self.el("#sizeNote")).to_contain_text("Randpixel")
+        self.el("#panelSize").select_option("48")
+        expect(self.el("#sizeNote")).to_be_hidden()
+        self.click("cancel")
+        expect(self.el("#dims")).to_have_text("48 × 12 px")
+
+    def test_transfer_requires_unchanged_reviewed_project(self):
+        p = self.visit(inject=MOCK + "mock.allowed=true")
+        self.el("#text").fill("ALT")
+        self.click("entry:0", "name:0")
+        self.el("#name").fill("Begrüßung")
+        self.click("renamed:0", "send")
+        expect(self.el("#modal")).to_contain_text("Begrüßung · ALT")
+        p.evaluate("""() => {
+            const next={...project,w:48,h:12,items:[LED.item({text:'NEU'})]}
+            window.lumaEvent('open',JSON.stringify(next))
+        }""")
+        expect(self.el("#dialogTitle")).to_have_text("Entwurf geändert")
+        expect(self.el('[data-a="confirmSend"]')).to_have_count(0)
+        self.click("cancel", "send")
+        expect(self.el("#modal")).to_contain_text("NEU")
+        expect(self.el("#modal")).to_contain_text("48 × 12")
+        p.evaluate("project.items[0].text='SPÄTER'")
+        self.click("confirmSend")
+        expect(self.el("#dialogTitle")).to_have_text("Entwurf geändert")
+        self.assertEqual(p.evaluate("mock.writes"), [])
+
+    def test_reading_project_blocks_usb(self):
+        p = self.visit(inject=MOCK + """
+          mock.allowed=true
+          const read=File.prototype.arrayBuffer
+          File.prototype.arrayBuffer=function(){
+            return new Promise(resolve=>window.finishImport=()=>resolve(read.call(this)))
+          }
+        """)
+        draft = p.evaluate("JSON.stringify({...project,title:'Neuer Entwurf'})").encode()
+        with p.expect_file_chooser() as picker:
+            self.click("project", "open")
+        picker.value.set_files({"name":"Neu.luma.json", "mimeType":"application/json", "buffer":draft})
+        p.wait_for_function("() => !!window.finishImport")
+        self.click("send")
+        expect(self.el("#modal")).not_to_be_visible()
+        expect(self.el("#toast")).to_contain_text("noch geöffnet")
+        p.evaluate("window.finishImport()")
+        expect(self.el("#project")).to_have_text("Neuer Entwurf")
+        self.assertEqual(p.evaluate("mock.writes"), [])
+
+    def test_history_opt_out_cannot_be_overridden_by_another_tab(self):
+        p = self.visit(inject=MOCK + "mock.allowed=true")
+        other = p.context.new_page()
+        other.add_init_script(MOCK)
+        other.goto(self.url)
+        other.evaluate("localStorage.setItem('lumaRemember','false')")
+        p.wait_for_function("() => !Transfers.enabled")
+        self.click("send")
+        expect(self.el("#recordStatus")).to_contain_text("Ohne Eintrag")
+        other.evaluate("localStorage.setItem('lumaRemember','true')")
+        p.wait_for_function("() => Transfers.enabled")
+        expect(self.el("#recordStatus")).to_contain_text("Ohne Eintrag")
+        self.click("confirmSend")
+        expect(self.el("#dialogTitle")).to_have_text("Per USB übertragen")
+        self.assertIsNone(p.evaluate("localStorage.getItem('lumaHistory')"))
 
     def test_usb_confirmation_failure_and_history(self):
         p = self.visit(inject=MOCK)
@@ -366,6 +597,11 @@ class BrowserApp(unittest.TestCase):
         self.assertEqual(p.evaluate("mock.writes.map(b=>b.length)"),[64,64,64])
         self.assertTrue(p.evaluate("mock.writes.flat().every((b,i)=>i>=38&&i<44||b===data.bytes[i])"))
         p.get_by_role("button", name="Fertig", exact=True).click()
+        p.reload()
+        p.evaluate("mock.allowed=true;mock.dispatchEvent(Object.assign(new Event('connect'),{device:{vendorId:1046,productId:20512}}))")
+        expect(self.el("#status")).to_have_attribute("data-state", "ready")
+        expect(self.el("#modal")).not_to_be_visible()
+        expect(self.el("#toast")).to_be_hidden()
         self.click("history")
         expect(self.el("#logItems")).to_contain_text("LUMA")
         self.click("clearHistory","clearLog")

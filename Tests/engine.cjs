@@ -13,11 +13,16 @@ function dots(w, ...points) {
   for (const [x, y] of points) bits[y * w + x] = 1
   return bits.join('')
 }
-test('All 112 effects have stable keys, icons and distinct labels', () => {
+test('All 112 effects have documented keys, icons and distinct labels', () => {
   const all=[...LED.effects,...LED.specials]
+  const guide=require('node:fs').readFileSync(require.resolve('../Web/Luma-LLM.txt'),'utf8')
+  const words=new Set(guide.match(/[a-zA-Z0-9-]+/g))
   assert.equal(all.length,112)
   for(const column of [0,1]) assert.equal(new Set(all.map(row=>row[column])).size,112)
-  for(const [id,,icon] of all) assert.doesNotMatch(ico(icon),/undefined/,id)
+  for(const [id,,icon] of all){
+    assert.ok(words.has(id),id+' missing from Luma-LLM.txt')
+    assert.doesNotMatch(ico(icon),/undefined/,id)
+  }
   for(const [,group] of FX.groups) assert.equal(group.length,8)
 })
 

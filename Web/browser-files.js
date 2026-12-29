@@ -7,7 +7,7 @@ globalThis.LumaFiles=(()=>{
   const notify=(event,value)=>window.lumaEvent(event,value)
   const error=(title,message)=>notify('error',{title,message})
   const fits=text=>typeof text==='string'&&new TextEncoder().encode(text).length<=projectLimit
-  let damagedDraft=null
+  let damagedDraft=null,loading=false
 
   function download(title,suffix,content,type){
     const name=title.replace(/[\/\\:*?"<>|\x00-\x1f\x7f]/g,'-').replace(/^[.\s]+|[.\s]+$/g,'')||'Luma'
@@ -25,6 +25,7 @@ globalThis.LumaFiles=(()=>{
   }
 
   function openProject(){
+    if(loading)return
     const input=document.createElement('input')
     input.type='file'
     input.accept='.json,application/json'
@@ -36,12 +37,13 @@ globalThis.LumaFiles=(()=>{
       if(!file)return
       if(file.size>projectLimit)return error('Projekt nicht geöffnet','Die Projektdatei ist größer als 1 MB.')
       let text
+      loading=true
       try{
         // Decode strictly and strip an optional UTF-8 byte order mark.
         text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
       }catch{
         return error('Projekt nicht geöffnet','Die Datei lässt sich nicht lesen. Wähle eine Luma-Projektdatei.')
-      }
+      }finally{loading=false}
       notify('open',text) // The editor validates the project before replacing the draft.
     }
     document.body.append(input)
@@ -115,8 +117,11 @@ globalThis.LumaFiles=(()=>{
         return error('Entwurf nicht lesbar','Vor der nächsten Änderung sichert Luma den bisherigen Entwurf im Browser. Du kannst auch eine Projektkopie öffnen.')
       case 'preferences':
         try{localStorage.setItem('lumaViewer',values.text)}
-        catch{return error('Einstellungen nicht gesichert','Prüfe, ob dein Browser lokalen Speicher zulässt und genug Platz frei ist.')}
-        return
+        catch{
+          error('Einstellungen nicht gesichert','Prüfe den lokalen Speicher deines Browsers.')
+          return false
+        }
+        return true
       case 'keepLog':case 'clearLog':
         try{
           if(event==='keepLog')localStorage.setItem('lumaRemember',String(values.enabled))
@@ -125,6 +130,7 @@ globalThis.LumaFiles=(()=>{
           return error('Sendeverlauf','Der Browser konnte die Änderung nicht speichern.')
         }
         return showHistory()
+      case 'guide':return download('Luma-LLM','.txt',values.text,'text/plain;charset=utf-8')
       case 'save':
         if(!fits(values.text))return error('Projekt nicht gesichert','Das Projekt ist größer als 1 MB. Entferne Bilder oder Motive.')
         try{download(values.title,'.luma.json',values.text,'application/json')}
@@ -136,5 +142,8 @@ globalThis.LumaFiles=(()=>{
         return notify('gifSaved',true)
     }
   }
-  return {handle,record}
+  window.addEventListener?.('storage',e=>{
+    if(e.key===null||e.key==='lumaRemember'||e.key==='lumaHistory')showHistory()
+  })
+  return {handle,record,get loading(){return loading}}
 })()
