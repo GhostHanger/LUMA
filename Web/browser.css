@@ -3,6 +3,15 @@
 body{height:100dvh}
 #usbDiagnosis[data-state=permission]{--usb-ink:var(--accent);--usb-bg:var(--soft)}
 #usbDiagnosis [data-a=chooseBadge]{margin-top:13px;font-size:13px;padding:0 12px;color:var(--accent)}
+#modal:has(#usbNotice){width:464px}
+#modal:has(#usbNotice) h1{display:flex;align-items:center;gap:10px;padding-right:25px}
+#modal:has(#usbNotice) h1 svg{color:var(--accent);flex:none}
+#usbNotice p{margin:12px 0}
+#usbNotice .switchBrowser{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:14px 16px;line-height:1.45}
+#usbNotice .switchBrowser p{font-size:13px;margin:5px 0 0}
+@media(max-width:420px){
+  #usbNotice .actions button{width:100%;min-height:40px}
+}
 #status[data-state=permission] i{background:var(--accent)}
 #status:hover{color:var(--accent)}
 #status,#send,#recent{flex:none}

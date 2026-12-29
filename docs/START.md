@@ -6,6 +6,12 @@
 
 Öffne **[ghosthanger.github.io/LUMA](https://ghosthanger.github.io/LUMA/)**. Für Vorschau und GIFs brauchst du weder ein Schild noch ein Konto. Wenn du später über USB schreiben möchtest, nimm gleich Chrome oder Edge auf einem Computer.
 
+Luma prüft beim Start, ob der Browser die USB-Schnittstelle WebHID anbietet. Dabei fragt Luma keine neue Gerätefreigabe an. Erscheint **USB nicht verfügbar**, kannst du über **Weiter im Editor** trotzdem gestalten.
+
+**Schon fertig und im falschen Browser?** Klicke auf **USB-Hilfe → Kopie sichern**. Öffne Luma in Chrome oder Edge am Computer, klicke oben auf den Projektnamen und dann auf **Öffnen …**. Wähle die heruntergeladene `.luma.json` aus. So kommt die ganze Playlist mit.
+
+![Hinweis in Firefox mit „Kopie sichern“ für einen vorhandenen Entwurf und „Weiter im Editor“](usb-browser.png)
+
 Du siehst beim ersten Start **HALLO** und ein animiertes Herz. Hast du Luma schon einmal benutzt, erscheint eventuell dein letzter Entwurf. Lade über den Projektnamen oben und **Kopie sichern** eine Sicherung herunter, bevor du mit etwas Neuem anfängst.
 
 ## 2. Den eigenen Nick einsetzen
@@ -59,6 +65,7 @@ Bestätige die angezeigte Anzahl der Motive. Lass das Kabel angeschlossen und de
 | Was du siehst | Was du probieren kannst |
 | --- | --- |
 | „USB nicht verfügbar“ | Öffne den Link direkt in Chrome oder Edge am Computer. Für einen eigenen Webserver brauchst du HTTPS oder den lokalen Starter. |
+| „USB-Zugriff gesperrt“ | Öffne Luma direkt im Browser und prüfe in den Websiteberechtigungen, ob HID-Geräte blockiert sind. |
 | Das Schild lädt, die Liste bleibt leer | Probiere ein Kabel, mit dem du schon einmal Daten übertragen hast. Schließe es ohne Hub an und öffne die Geräteauswahl erneut. |
 | Das Gerät ist in der Liste, lässt sich aber nicht öffnen | Schließe andere LED-Apps und Tabs. Unter Linux prüfe die [Geräteberechtigungen für WebHID](https://developer.chrome.com/docs/capabilities/hid). |
 | Die Schrift läuft, obwohl „Standbild“ ausgewählt ist | Der Text ist zu breit. Wähle **Kompakt**, verringere den Zeichenabstand oder kürze den Text. |

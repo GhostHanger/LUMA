@@ -4,6 +4,8 @@
 
 The interface is in German. You can design a badge, preview animations and export GIFs without any hardware or account.
 
+If you see **USB nicht verfügbar** on startup, choose **Weiter im Editor** to keep designing. To transfer an existing draft, click **Kopie sichern** in the dialog. Open Luma in desktop Chrome or Edge, click the project name, choose **Öffnen …** and select the downloaded `.luma.json` file.
+
 1. Replace **HALLO** with your handle. Long text scrolls automatically.
 2. Select **Vorlagen** and search for `CCC` or `40C3`. Click a design to add it. **Abspielen** plays the entire playlist.
 3. Click the project name and choose **Kopie sichern** to download an editable project. **Öffnen** loads a project. **GIF** exports the selected animation.

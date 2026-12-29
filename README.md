@@ -19,6 +19,8 @@ Mit Luma gestaltest du ein LED-Namensschild direkt im Browser. Zwischen deinem N
 
 Du kannst sofort loslegen. Für den Editor brauchst du weder ein Konto noch ein Schild.
 
+**„USB nicht verfügbar“ beim Start?** Mit **Weiter im Editor** kannst du trotzdem loslegen. Zum Übertragen nimm Chrome oder Edge am Computer. Hast du schon etwas gestaltet, klick im Hinweis auf **Kopie sichern**. Öffne die Datei im anderen Browser in Luma über **Projektname → Öffnen …**.
+
 1. **[Öffne Luma](https://ghosthanger.github.io/LUMA/)** und ersetze `HALLO` durch deinen Nick. Ist der Text zu breit, läuft er automatisch durchs Bild.
 2. **Klick auf „Abspielen“** neben der Playlist. So siehst du, wie sich dein Nick und das Herz abwechseln. Du willst nur deinen Namen zeigen? Entferne das Herz über die drei Punkte neben dem Motiv.
 3. **Sichere deinen Entwurf.** Klick oben auf den Projektnamen und dann auf **Kopie sichern**. Die Datei kannst du später wieder öffnen oder an Freunde weitergeben.

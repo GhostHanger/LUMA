@@ -9,7 +9,7 @@ const shortcuts={undo:modKey+'Z',redo:modKey+'⇧Z',save:modKey+'S',open:modKey+
   play:'Leertaste',tap:'Leertaste'}
 const modal=$('modal'), menu=$('menu'), led=$('led')
 let art=makeArt(44,11), project=LED.project(art), index=0, frame=0, tab='text', tool='pencil', data
-let usb={state:'scanning',count:0,model:'',connection:''}, sendTarget=null
+let usb={state:'scanning',count:0,model:'',connection:''}, sendTarget=null, hasDraft=false
 let playing=false, playlist=false, elapsed=0, lastTime=0, lastKey='', lastDraw=0, stroke, dragIndex=-1, sending=false
 let undo=[], redo=[], lastEdit=0, groupKey='', toastTimer, storeId=0
 let effectPage=-1, editingSecond=false, secondPage=2, remix=null
@@ -117,6 +117,7 @@ function savedStatus(ok){
   badge.innerHTML=ok?ico('saved',16):'Nicht gesichert'
 }
 function store(){
+  hasDraft=true
   if(!$('saved').classList.contains('red'))$('saved').hidden=true
   tell('store',{storeId:++storeId,text:JSON.stringify(project)})
 }
@@ -131,8 +132,9 @@ function usbInfo(){
   switch(state){
     case 'permission':return ['USB verbinden','Schild auswählen','Schließe dein Schild per USB an. Wähle es im Browser aus und erlaube den Zugriff. Dabei wird noch nichts übertragen.']
     case 'unsupportedBrowser':return ['USB-Hilfe','USB nicht verfügbar',!window.isSecureContext?
-      'Öffne Luma über HTTPS oder den lokalen Starter. Der Browser erlaubt hier keinen USB-Zugriff.':
-      'Für USB brauchst du einen Browser mit WebHID, etwa Chrome oder Edge am Computer. Bearbeiten, Speichern und GIF-Export funktionieren auch hier.']
+      'Für USB braucht Luma eine sichere Verbindung. Öffne die Seite über HTTPS oder den lokalen Starter in Chrome oder Edge am Computer.':
+      'Dieser Browser unterstützt kein WebHID. Zum Übertragen aufs Schild öffne Luma in Chrome oder Edge am Computer.']
+    case 'blocked':return ['USB-Hilfe','USB-Zugriff gesperrt','Der Browser blockiert WebHID auf dieser Seite. Öffne Luma direkt in Chrome oder Edge am Computer und prüfe die Websiteberechtigungen für HID-Geräte.']
     case 'scanning':return ['USB-Suche …','USB-Geräte werden gesucht …','Du kannst dein Schild jetzt anschließen.']
     case 'ready':return ['USB verbunden',model+' über USB verbunden','Bereit zum Übertragen. Lass das Kabel bis zum Ende der Übertragung angeschlossen.']
     case 'multiple':return ['Mehrere Schilder',count+' USB-Schilder erkannt','Lass nur das Schild angeschlossen, auf das du übertragen möchtest.']
@@ -155,7 +157,7 @@ function status(){
   const [label,title]=usbInfo()
   $('status').dataset.state=usb.state
   $('status').classList.toggle('connected',usb.state==='ready')
-  $('status').classList.toggle('attention',['multiple','unsupported','unavailable'].includes(usb.state))
+  $('status').classList.toggle('attention',['multiple','unsupported','unavailable','unsupportedBrowser','blocked'].includes(usb.state))
   $('status').innerHTML='<i></i>'+label
   $('status').setAttribute('aria-label',label+' · '+title)
 }
@@ -193,12 +195,35 @@ function setup(){
   $('setLibrary').innerHTML=ico('playlist',19)+'Fertige Playlists<b>'+Library.setCount+'</b>'+ico('chevron',14)
   status()
   view();tell('ready');requestAnimationFrame(tick)
-  LumaHID.start(devicesChanged).catch(()=>devicesChanged({state:'unavailable'}))
+  LumaHID.start(devicesChanged).catch(()=>devicesChanged({state:'unavailable'})).then(startupDialogs)
   if(location.protocol!=='file:'&&window.isSecureContext&&'serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').catch(()=>toast('Der Offline-Modus ist hier nicht verfügbar.'))
   }
   window.addEventListener('hashchange',offerCongressDemo)
-  offerCongressDemo()
+}
+function startupDialogs(){
+  // A damaged saved draft may already have opened its own recovery dialog.
+  if(modal.open)return modal.addEventListener('close',startupDialogs,{once:true})
+  if(!usbRestricted())return offerCongressDemo()
+  usbNotice()
+  modal.addEventListener('close',offerCongressDemo,{once:true})
+}
+function usbRestricted(){
+  return usb.state==='unsupportedBrowser'||usb.state==='blocked'
+}
+function usbNotice(){
+  const [,title,hint]=usbInfo()
+  const save=hasDraft?'Klicke unten auf „Kopie sichern“.':'Wähle oben den Projektnamen → „Kopie sichern“.'
+  dialog(ico('usb',21)+title,`<div id="usbNotice">
+    <p>${html(hint)}</p>
+    <p>Hier kannst du gestalten, speichern und GIFs exportieren.</p>
+    <div class="switchBrowser"><strong>So nimmst du deinen Entwurf mit</strong>
+      <p>${save} Wechsle den Browser und lade die Datei in Luma über den Projektnamen → „Öffnen …“.</p></div>
+    <div class="actions">
+      ${hasDraft?textButton('save',ico('save',16)+'Kopie sichern'):''}
+      ${textButton('cancel','Weiter im Editor','primary')}
+    </div></div>`)
+  modal.querySelector('.primary').focus({preventScroll:true})
 }
 function offerCongressDemo(){
   if(location.hash!=='#40c3'||modal.open||sending||location.protocol==='file:')return
@@ -614,7 +639,7 @@ function settings(){
     </label>`,'apply','Übernehmen')
 }
 function connectBadge(){
-  if(usb.state==='unsupportedBrowser')return dialog('Schild verbinden',usbCard())
+  if(usbRestricted())return usbNotice()
   dialog('Schild verbinden',`${usbCard()}${sizeField()}`,'review','Playlist prüfen')
   modal.querySelector('[data-a="review"]').disabled=true
 }
@@ -1026,6 +1051,11 @@ document.addEventListener('keydown',e=>{
   if(e.isComposing)return
   const input=e.target.matches('input[type=text],input[type=checkbox],select')
   if(modal.open){
+    if($('usbNotice')&&hasDraft&&(e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='s'){
+      e.preventDefault()
+      if(!e.repeat)act('save')
+      return
+    }
     if(e.key===' '&&$('syncPreview')&&!input&&!e.target.matches('button:focus-visible')){
       e.preventDefault()
       if(!e.repeat)Calibration.tap()
@@ -1135,7 +1165,7 @@ window.lumaEvent=(event,v)=>{
         if(event==='open')checkpoint()
         project=p;choose(0)
         if(event==='open')store()
-        else savedStatus(true)
+        else {hasDraft=true;savedStatus(true)}
       }catch{
         if(event==='load')tell('draftFailed')
         else toast('Das Projekt ist ungültig oder stammt aus einer anderen Version.')
@@ -1163,7 +1193,9 @@ window.lumaEvent=(event,v)=>{
       sending=false;break
     case 'stored':if(v===storeId)savedStatus(true);break
     case 'storeError':savedStatus(false);toast(v);break
-    case 'saved':toast('Download der Projektkopie gestartet.');break
+    case 'saved':
+      if(modal.open&&$('usbNotice'))modal.close()
+      toast('Download der Projektkopie gestartet.');break
     case 'gifSaved':toast('GIF-Download gestartet.');break
   }
 }

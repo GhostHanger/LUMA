@@ -30,9 +30,10 @@ MOCK = """
     }
   }
   window.mock = Object.assign(new EventTarget(), {
-    allowed:false,writes:[],cancel:true,fail:false,
+    allowed:false,writes:[],requests:0,cancel:true,fail:false,
     async getDevices(){return this.allowed?[device]:[]},
     async requestDevice({filters}){
+      this.requests++
       if(!navigator.userActivation.isActive || filters[0].vendorId!==1046 ||
         filters[0].productId!==20512)throw Error('Missing user action or device filter')
       if(this.cancel)return []
@@ -112,8 +113,13 @@ class BrowserApp(unittest.TestCase):
     def exercise(self, engine):
         p = self.visit(engine)
         if engine != "chromium":
+            expect(self.el("#dialogTitle")).to_have_text("USB nicht verfügbar")
+            expect(self.el("#usbNotice")).to_contain_text("Chrome oder Edge am Computer")
+            expect(self.el("#usbNotice [data-a=save]")).to_have_count(0)
+            expect(self.el("#usbNotice .primary")).to_be_focused()
+            self.el("#usbNotice .primary").click()
             self.click("send")
-            expect(self.el("#usbDiagnosis")).to_contain_text("WebHID")
+            expect(self.el("#usbNotice")).to_contain_text("WebHID")
             expect(self.el('[data-a="confirmSend"]')).to_have_count(0)
             p.keyboard.press("Escape")
         self.el("#text").fill("Grüße!")
@@ -123,6 +129,9 @@ class BrowserApp(unittest.TestCase):
         self.el("#appearance").select_option("dark")
         self.click("apply")
         p.reload()
+        if engine != "chromium":
+            expect(self.el("#usbNotice [data-a=save]")).to_be_visible(timeout=30_000)
+            self.el("#modal .close").click()
         expect(self.el("#text")).to_have_value("Grüße!")
         expect(self.el("#dims")).to_have_text("48 × 12 px")
         expect(self.el("html")).to_have_attribute("data-theme","dark")
@@ -170,6 +179,59 @@ class BrowserApp(unittest.TestCase):
 
     def test_firefox(self):
         self.exercise("firefox")
+
+    def test_move_draft_from_firefox_to_chromium(self):
+        firefox = self.visit("firefox")
+        self.el("#usbNotice .primary").click()
+        self.el("#text").fill("Moin ♥")
+        self.click("effect:left")
+        original = firefox.evaluate("JSON.parse(localStorage.luma)")
+        firefox.reload()
+        with firefox.expect_download() as save:
+            self.el("#usbNotice [data-a=save]").click()
+        file = save.value
+        self.assertTrue(file.suggested_filename.endswith(".luma.json"))
+        raw = file.path().read_bytes()
+        self.assertEqual(json.loads(raw), original)
+        expect(self.el("#modal")).not_to_be_visible()
+        self.assertEqual(self.errors, [])
+        chromium = self.visit(inject=MOCK)
+        expect(self.el("#status")).to_have_attribute("data-state", "permission")
+        expect(self.el("#modal")).not_to_be_visible()
+        with chromium.expect_file_chooser() as picker:
+            self.click("project", "open")
+        picker.value.set_files({"name":file.suggested_filename, "mimeType":"application/json", "buffer":raw})
+        expect(self.el("#text")).to_have_value("Moin ♥")
+        self.assertEqual(chromium.evaluate("JSON.parse(localStorage.luma)"), original)
+        self.assertEqual(chromium.evaluate("[mock.requests, mock.writes.length]"), [0, 0])
+
+    def test_unsupported_demo_and_no_storage(self):
+        p = self.visit(width=320, height=568, url=self.url+"#40c3", inject="""
+            Object.defineProperty(navigator, 'hid', {get(){throw new DOMException('Denied', 'SecurityError')}})
+            Object.defineProperty(window, 'localStorage', {get(){throw new DOMException('Denied', 'SecurityError')}})
+        """)
+        expect(self.el("#usbNotice")).to_be_visible()
+        self.assertTrue(self.el("#modal").evaluate("el => el.scrollWidth <= el.clientWidth"))
+        p.keyboard.press("Escape")
+        expect(self.el("#dialogTitle")).to_have_text("40C3 in Hamburg")
+        self.click("congressDemo")
+        expect(self.el(".entry")).to_have_count(5)
+        self.click("usb")
+        with p.expect_download() as download:
+            p.keyboard.press("Control+s")
+        self.assertEqual(len(json.loads(download.value.path().read_bytes())["items"]), 5)
+
+    def test_usb_policy_blocked(self):
+        p = self.visit(inject=MOCK+"""
+          mock.getDevices = async () => { throw new DOMException('Blocked', 'SecurityError') }
+        """)
+        expect(self.el("#dialogTitle")).to_have_text("USB-Zugriff gesperrt")
+        expect(self.el("#usbNotice")).to_contain_text("Websiteberechtigungen")
+        self.assertEqual(p.evaluate("mock.requests"), 0)
+        self.el("#usbNotice .primary").click()
+        self.el("#text").fill("Weiter")
+        self.click("send")
+        expect(self.el("#usbNotice [data-a=save]")).to_be_visible()
 
     def test_narrow_editor(self):
         p = self.visit(width=390, height=844)

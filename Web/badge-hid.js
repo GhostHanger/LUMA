@@ -3,9 +3,16 @@
   'use strict'
   const filter = { vendorId: 0x0416, productId: 0x5020 }
   const reportSize = 64
-  const hid = globalThis.navigator?.hid
-  const isSupported = globalThis.isSecureContext !== false &&
-    typeof hid?.requestDevice === 'function' && typeof hid.getDevices === 'function'
+  function browserHID() {
+    if (globalThis.isSecureContext === false) return
+    try {
+      const api = globalThis.navigator?.hid
+      if (typeof api?.requestDevice === 'function' && typeof api.getDevices === 'function' &&
+          typeof api.addEventListener === 'function') return api
+    } catch { /* Access to navigator.hid itself may be restricted. */ }
+  }
+  const hid = browserHID()
+  const isSupported = !!hid
   const unavailable = 'WebHID ist hier nicht verfügbar. Öffne Luma in Chrome oder Edge auf einem Computer über HTTPS oder localhost.'
   const interrupted = 'Die Übertragung wurde unterbrochen. Prüfe das USB-Kabel und übertrage die gesamte Playlist erneut.'
   const busy = 'Es läuft bereits eine USB-Aktion.'
@@ -52,8 +59,10 @@
     let devices
     try {
       devices = (await hid.getDevices()).filter(matches)
-    } catch {
-      return id === scanNumber ? publish('unavailable') : null
+    } catch (error) {
+      if (id !== scanNumber) return null
+      const blocked = ['SecurityError', 'NotAllowedError'].includes(error?.name)
+      return publish(blocked ? 'blocked' : 'unavailable')
     }
     // A superseded preflight must not authorise a write from a cached state.
     if (id !== scanNumber) return null

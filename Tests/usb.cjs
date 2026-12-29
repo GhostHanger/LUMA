@@ -65,7 +65,11 @@ const message = (connection, record = sample(), width = 44) => ({
 })
 
 test('unsupported and blocked contexts keep editing available without a USB prompt', async () => {
-  for (const context of [{}, { isSecureContext: false, navigator: browser().navigator }]) {
+  for (const context of [
+    {}, { isSecureContext: false, navigator: browser().navigator },
+    { navigator: { hid: { getDevices() {} } } },
+    { navigator: { get hid() { throw new DOMException('Blocked', 'SecurityError') } } }
+  ]) {
     vm.runInNewContext(script, context)
     const api = context.LumaHID
     assert.equal(api.isSupported, false)
