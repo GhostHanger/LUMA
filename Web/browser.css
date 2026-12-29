@@ -1,0 +1,13 @@
+/* The browser supplies its own title bar. */
+:root{--top:7px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+body{height:100dvh}
+#usbDiagnosis[data-state=permission]{--usb-ink:var(--accent);--usb-bg:var(--soft)}
+#usbDiagnosis [data-a=chooseBadge]{margin-top:13px;font-size:13px;padding:0 12px;color:var(--accent)}
+#status[data-state=permission] i{background:var(--accent)}
+#status:hover{color:var(--accent)}
+#status,#send,#recent{flex:none}
+#menu{max-height:calc(100dvh - 45px)}
+#toast{width:max-content}
+#guide p.about{border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px;color:var(--muted);font-size:12px;line-height:1.75}
+#guide a{color:var(--accent);text-underline-offset:2px}
+@media(max-height:570px){aside{overflow:auto}#rail{min-height:145px}}

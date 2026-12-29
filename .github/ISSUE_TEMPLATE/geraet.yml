@@ -1,0 +1,40 @@
+name: Schild oder Browser melden
+description: Teile mit, welche Kombination funktioniert oder wo es hakt.
+title: "[Gerät] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Auch erfolgreiche Tests sind hilfreich. Bitte poste keine Seriennummern, persönlichen Entwürfe oder ungeschwärzten Systemprotokolle.
+        Eine Übertragung ersetzt alle Motive auf dem Schild. Für einen Bericht musst du nichts überschreiben.
+  - type: input
+    id: hardware
+    attributes:
+      label: Modell und LED-Größe
+      placeholder: CH583, 44 × 11
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Betriebssystem und Browser mit Version
+      placeholder: Ubuntu 24.04, Chrome 145
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Wie weit bist du gekommen?
+      options:
+        - Das Schild zeigt das gewünschte Motiv.
+        - Der Browser meldet Erfolg, die Anzeige stimmt nicht.
+        - Die Übertragung scheitert.
+        - Das Gerät fehlt in der Liste oder wird abgelehnt.
+        - Ich habe nur die Erkennung geprüft.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Beobachtungen
+      description: Welche Schritte hast du ausprobiert? Gibt es eine Fehlermeldung? Läuft Luma lokal oder auf GitHub Pages?

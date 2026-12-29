@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Luma · LED-Namensschild</title>
+<meta name="theme-color" content="#6546e9">
+<meta name="description" content="LED-Namensschilder gestalten, Animationen als GIF sichern und Playlists direkt per USB übertragen.">
+<link rel="icon" href="luma-192.png">
+<link rel="apple-touch-icon" href="luma-192.png">
+<link rel="manifest" href="luma.webmanifest">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="appearance.css">
+<link rel="stylesheet" href="setgallery.css">
+<link rel="stylesheet" href="browser.css">
+<link rel="stylesheet" href="narrow.css">
+<script defer src="icons.js"></script>
+<script defer src="font.js"></script>
+<script defer src="congress.js"></script>
+<script defer src="nature.js"></script>
+<script defer src="worlds.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="gaming.js"></script>
+<script defer src="arcade.js"></script>
+<script defer src="witches.js"></script>
+<script defer src="silvester.js"></script>
+<script defer src="quest.js"></script>
+<script defer src="party.js"></script>
+<script defer src="military.js"></script>
+<script defer src="cyber.js"></script>
+<script defer src="faces.js"></script>
+<script defer src="sport.js"></script>
+<script defer src="motors.js"></script>
+<script defer src="rescue.js"></script>
+<script defer src="machines.js"></script>
+<script defer src="ocean.js"></script>
+<script defer src="wild.js"></script>
+<script defer src="spooky.js"></script>
+<script defer src="pirates.js"></script>
+<script defer src="food.js"></script>
+<script defer src="love.js"></script>
+<script defer src="holidays.js"></script>
+<script defer src="band.js"></script>
+<script defer src="flight.js"></script>
+<script defer src="dinos.js"></script>
+<script defer src="cats.js"></script>
+<script defer src="workshop.js"></script>
+<script defer src="habitats.js"></script>
+<script defer src="journeys.js"></script>
+<script defer src="showtime.js"></script>
+<script defer src="discovery.js"></script>
+<script defer src="robots.js"></script>
+<script defer src="garden.js"></script>
+<script defer src="art.js"></script>
+<script defer src="tempo.js"></script>
+<script defer src="gamefx.js"></script>
+<script defer src="magicfx.js"></script>
+<script defer src="partyfx.js"></script>
+<script defer src="techfx.js"></script>
+<script defer src="stagefx.js"></script>
+<script defer src="motionfx.js"></script>
+<script defer src="travelfx.js"></script>
+<script defer src="retrofx.js"></script>
+<script defer src="fx.js"></script>
+<script defer src="mix.js"></script>
+<script defer src="saga.js"></script>
+<script defer src="milestones.js"></script>
+<script defer src="travelstory.js"></script>
+<script defer src="wildstory.js"></script>
+<script defer src="showstory.js"></script>
+<script defer src="polarstory.js"></script>
+<script defer src="fairstory.js"></script>
+<script defer src="congressfilms.js"></script>
+<script defer src="gamestories.js"></script>
+<script defer src="comedy.js"></script>
+<script defer src="chronicles.js"></script>
+<script defer src="katzenkuss.js"></script>
+<script defer src="playlists.js"></script>
+<script defer src="light.js"></script>
+<script defer src="effecttips.js"></script>
+<script defer src="engine.js"></script>
+<script defer src="setgallery.js"></script>
+<script defer src="library.js"></script>
+<script defer src="history.js"></script>
+<script defer src="calibration.js"></script>
+<script defer src="playlisttempo.js"></script>
+<script defer src="gif-encoder.js"></script>
+<script defer src="browser-files.js"></script>
+<script defer src="badge-hid.js"></script>
+<script defer src="app.js"></script>
+<script defer src="tips.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand"><div id="mark"></div>Luma</div>
+  <button data-a="sets" id="setLibrary" aria-haspopup="dialog" aria-label="Fertige Playlists"></button>
+  <div class="section"><h2>Playlist</h2><span id="counter"></span><button data-a="playAll" id="playAll" aria-label="Playlist abspielen"></button></div>
+  <div id="rail"><div id="items"></div><button id="add" data-a="add"></button></div>
+  <div id="hardware">
+    <div class="row"><span id="brightnessLabel">Helligkeit</span><b id="level"></b></div>
+    <input type="range" min="1" max="100" id="brightness" step="1" aria-labelledby="brightnessLabel" hidden>
+    <div id="levels" role="group" aria-label="Helligkeitsstufen des Schilds"></div>
+    <div id="lightOptions" class="row" hidden>
+      <button data-a="lightInfo" id="hardwareLevel"></button>
+      <label class="toggle">Raster<input type="checkbox" id="raster" aria-label="Pixelraster für Zwischenwerte"></label>
+    </div>
+    <div class="row"><span>Speicher</span><span id="used"></span></div>
+    <div class="track"><div id="meter"></div></div>
+    <p id="capacity" role="status" hidden></p>
+  </div>
+  <footer><button data-a="settings" id="settings"></button><div class="spacer"></div><button data-a="theme" class="icon" id="theme"></button><button data-a="help" class="icon" aria-label="Hilfe und Kurzbefehle" id="help"></button></footer>
+</aside>
+<main>
+  <header>
+    <button id="project" data-a="project" aria-controls="menu"></button>
+    <span id="saved" role="status"></span>
+    <div class="spacer"></div>
+    <button id="recent" data-a="history"></button>
+    <button id="status" data-a="usb" aria-haspopup="dialog"></button>
+    <button class="primary" data-a="send" id="send" aria-haspopup="dialog"></button>
+  </header>
+  <section id="stage">
+    <div id="display">
+      <div id="case"><div id="surface"><canvas id="led" aria-label="LED-Vorschau"></canvas></div></div>
+    </div>
+    <div id="playbar">
+      <button id="color" data-a="color" aria-label="LED-Farbe in der Vorschau"></button>
+      <span id="dims"></span>
+      <button id="playlistTempo" class="secondary" data-a="playlistTempo" aria-haspopup="dialog"></button>
+      <div class="controls">
+        <button data-a="prev" id="prev" aria-label="Vorheriges Motiv"></button>
+        <button id="play" data-a="play" aria-label="Wiedergabe"></button>
+        <button data-a="next" id="next" aria-label="Nächstes Motiv"></button>
+      </div>
+      <div class="spacer"></div>
+      <button id="sync" data-a="sync" hidden></button>
+      <button id="gif" data-a="gif" aria-label="GIF exportieren">GIF</button>
+      <button data-a="expand" class="icon" id="expand" aria-label="Große Vorschau"></button>
+    </div>
+  </section>
+  <section id="editor">
+    <div id="tabs"></div>
+    <div id="panel"></div>
+  </section>
+</main>
+<div id="menu" hidden></div>
+<dialog id="modal" aria-labelledby="dialogTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# Build artifacts, caches and local settings
+.build/
+dist/
+*.zip
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+.vscode/
+.idea/
+
+# Private work, exported previews and transfer logs
+*.luma.json
+!Web/40C3.luma.json
+Entwurf*.json
+Verlauf.json
+*.gif
+/*.png
+
+# Preview exported from our bundled example
+!docs/40c3.gif
