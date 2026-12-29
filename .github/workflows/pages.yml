@@ -10,7 +10,6 @@ permissions:
 
 jobs:
   test:
-    # Playwright 1.58.0 unterstützt Ubuntu 24.04, aber noch kein 26.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -27,14 +26,19 @@ jobs:
         run: node --test Tests/*.cjs
       - name: Statische Website erstellen
         run: python3 build.py
-      - name: Browser installieren
-        run: |
-          python3 -m pip install playwright==1.58.0
-          python3 -m playwright install --with-deps chromium firefox webkit
       - name: Browser und Offline-Betrieb im Pages-Unterordner prüfen
         env:
-          LUMA_SITE_DIR: .build/site
-        run: python3 -B Tests/browser.py
+          PLAYWRIGHT_VERSION: '1.58.0'
+        run: |
+          # Das offizielle Image enthält alle drei Browser und ihre Systembibliotheken.
+          docker run --rm --init --shm-size=1g \
+            --volume "$GITHUB_WORKSPACE:/src:ro" --workdir /src \
+            --env LUMA_SITE_DIR=.build/site --env PLAYWRIGHT_VERSION \
+            "mcr.microsoft.com/playwright/python:v${PLAYWRIGHT_VERSION}-noble" \
+            bash -ec '
+              python3 -m pip install --disable-pip-version-check "playwright==$PLAYWRIGHT_VERSION"
+              python3 -B Tests/browser.py
+            '
       - name: Getestete Website bereitstellen
         if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
         uses: actions/upload-pages-artifact@v4
