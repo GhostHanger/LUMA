@@ -89,7 +89,8 @@ class BrowserApp(unittest.TestCase):
         browser = getattr(self.pw, engine).launch(headless=True)
         self.addCleanup(browser.close)
         self.page = browser.new_page(viewport={"width":width,"height":height}, locale="de-DE")
-        self.page.set_default_timeout(7000)
+        # With a cold cache, Linux WebKit can need more than 7 s for stable frames.
+        self.page.set_default_timeout(30_000 if engine == "webkit" and sys.platform == "linux" else 7_000)
         self.errors = []
         self.page.on("pageerror", lambda e: self.errors.append(str(e)))
         if inject:
